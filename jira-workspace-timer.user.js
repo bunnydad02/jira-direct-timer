@@ -437,30 +437,33 @@
         if (!field) throw new Error('Jira did not return the work log author identity.');
         return worklog.author[field] === user[field];
     }
-    async function totalLoggedSeconds(key, user) {
+    async function* issueWorklogs(key, incompleteMessage = 'Jira did not return all work log entries.') {
         let offset = 0;
         let total = 0;
-        let seconds = 0;
         do {
             const body = await request(`/rest/api/2/issue/${encodeURIComponent(key)}/worklog?startAt=${offset}&maxResults=100`);
             if (!Array.isArray(body.worklogs) || !Number.isSafeInteger(body.total) || body.total < 0) {
                 throw new Error('Unexpected Jira work log response.');
             }
             total = body.total;
-            for (const worklog of body.worklogs) {
-                if (!Number.isSafeInteger(worklog.timeSpentSeconds) || worklog.timeSpentSeconds < 0) {
-                    throw new Error('Jira returned an invalid work log duration.');
-                }
-                if (isOwnWorklog(worklog, user)) {
-                    seconds += worklog.timeSpentSeconds;
-                    if (!Number.isSafeInteger(seconds)) throw new Error('Jira returned an invalid work log total.');
-                }
+            if (offset + body.worklogs.length < total && !body.worklogs.length) {
+                throw new Error(incompleteMessage);
             }
+            yield* body.worklogs;
             offset += body.worklogs.length;
-            if (offset < total && !body.worklogs.length) {
-                throw new Error('Jira did not return all work log entries.');
-            }
         } while (offset < total);
+    }
+    async function totalLoggedSeconds(key, user) {
+        let seconds = 0;
+        for await (const worklog of issueWorklogs(key)) {
+            if (!Number.isSafeInteger(worklog.timeSpentSeconds) || worklog.timeSpentSeconds < 0) {
+                throw new Error('Jira returned an invalid work log duration.');
+            }
+            if (isOwnWorklog(worklog, user)) {
+                seconds += worklog.timeSpentSeconds;
+                if (!Number.isSafeInteger(seconds)) throw new Error('Jira returned an invalid work log total.');
+            }
+        }
         return seconds;
     }
     async function currentUser(consequence = '') {
@@ -629,20 +632,13 @@
     async function findSaved(value) {
         const marker = `[jira-direct-timer:${value.id}]`;
         let user = null;
-        let offset = 0;
-        while (true) {
-            const body = await request(`/rest/api/2/issue/${encodeURIComponent(value.issue)}/worklog?startAt=${offset}&maxResults=100`);
-            if (!Array.isArray(body.worklogs) || !Number.isFinite(body.total)) throw new Error('Unexpected Jira work log response.');
-            for (const worklog of body.worklogs) {
-                if (typeof worklog.comment !== 'string' || !worklog.comment.includes(marker)) continue;
-                // Another user's worklog carrying our marker must not count as our saved entry.
-                if (!user) user = await currentUser(' The entry was not sent.');
-                if (isOwnWorklog(worklog, user)) return worklog;
-            }
-            offset += body.worklogs.length;
-            if (offset >= body.total) return null;
-            if (!body.worklogs.length) throw new Error('Jira did not return all entries. The entry was not retried.');
+        for await (const worklog of issueWorklogs(value.issue, 'Jira did not return all entries. The entry was not retried.')) {
+            if (typeof worklog.comment !== 'string' || !worklog.comment.includes(marker)) continue;
+            // Another user's worklog carrying our marker must not count as our saved entry.
+            if (!user) user = await currentUser(' The entry was not sent.');
+            if (isOwnWorklog(worklog, user)) return worklog;
         }
+        return null;
     }
     async function act(action) {
         if (busy) return false;
