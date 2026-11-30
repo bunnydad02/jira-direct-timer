@@ -894,6 +894,40 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.equal(foreignPending.posts.length, 0, 'an uncertain POST must not be confirmed by a foreign worklog');
     assert.equal(foreignPending.autoQueue()[0].phase, 'pending');
     assert.match(foreignPending.nodes['[data-error]'].textContent, /not found/);
+    const pagedRecovery = setup({id: 'paged', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'stopped'});
+    await new Promise(resolve => setTimeout(resolve, 10));
+    pagedRecovery.navigate('/dashboard');
+    const recoveryPages = [];
+    pagedRecovery.onFetch(path => {
+        if (!path.includes('/worklog?')) return;
+        const offset = Number(new URLSearchParams(path.split('?')[1]).get('startAt'));
+        recoveryPages.push(offset);
+        return offset === 0 ?
+            {total: 2, worklogs: [{comment: 'unrelated'}]} :
+            {total: 2, worklogs: [{id: 'confirmed', ...ownLog(600), comment: '[jira-direct-timer:paged]'}]};
+    });
+    await pagedRecovery.click('save');
+    assert.deepEqual(recoveryPages, [0, 1], 'marker recovery should scan all pages');
+    assert.equal(pagedRecovery.posts.length, 0, 'a marker on a later page prevents a duplicate worklog');
+    assert.equal(pagedRecovery.state().worklogId, 'confirmed');
+    const incompleteRecovery = setup({id: 'incomplete', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'pending'});
+    await new Promise(resolve => setTimeout(resolve, 10));
+    incompleteRecovery.navigate('/dashboard');
+    incompleteRecovery.onFetch(path => path.includes('/worklog?') ? {total: 2, worklogs: []} : undefined);
+    await incompleteRecovery.click('save');
+    assert.equal(incompleteRecovery.posts.length, 0, 'an incomplete page must never trigger a retry');
+    assert.equal(incompleteRecovery.state().phase, 'pending');
+    assert.match(incompleteRecovery.nodes['[data-error]'].textContent, /entry was not retried/);
+    for (const total of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+        const invalidRecovery = setup({id: 'invalid', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'stopped'});
+        await new Promise(resolve => setTimeout(resolve, 10));
+        invalidRecovery.navigate('/dashboard');
+        invalidRecovery.onFetch(path => path.includes('/worklog?') ? {total, worklogs: []} : undefined);
+        await invalidRecovery.click('save');
+        assert.equal(invalidRecovery.posts.length, 0, 'an invalid total must not allow a new worklog');
+        assert.equal(invalidRecovery.state().phase, 'stopped');
+        assert.match(invalidRecovery.nodes['[data-error]'].textContent, /Unexpected Jira work log response/);
+    }
     const unknownIdentity = setup({id: 'stopped-2', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'stopped'});
     unknownIdentity.onIdentity(() => ({displayName: 'Demo User'}));
     unknownIdentity.onFetch(foreignMarker('stopped-2'));
@@ -1068,5 +1102,5 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.match(full.nodes['[data-fav-limit]'].textContent, /10 favorites/);
     assert.match(full.nodes['[data-fav-add]'].attributes.title, /10 favorites/);
     console.log('PASS: favorites chip, search/add/remove, stale and failed searches, start/stop/switch, collapse, minutes, cross-tab sync, corruption and limit');
-    console.log('PASS: Enter/manual minutes, uninterrupted timer, second boundaries, slow API, failures, legacy recovery, deduplication, switching, cancellation, minimum duration, titles, immediate idle and save/discard toasts, write target, worklog ownership and same-origin issue creation');
+    console.log('PASS: Enter/manual minutes, uninterrupted timer, second boundaries, slow API, failures, legacy recovery, deduplication, switching, cancellation, minimum duration, titles, immediate idle and save/discard toasts, write target, worklog ownership, paged recovery and same-origin issue creation');
 })().catch(e => { console.error(e); process.exitCode = 1; });
