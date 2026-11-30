@@ -918,6 +918,16 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.equal(incompleteRecovery.posts.length, 0, 'an incomplete page must never trigger a retry');
     assert.equal(incompleteRecovery.state().phase, 'pending');
     assert.match(incompleteRecovery.nodes['[data-error]'].textContent, /entry was not retried/);
+    for (const total of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+        const invalidRecovery = setup({id: 'invalid', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'stopped'});
+        await new Promise(resolve => setTimeout(resolve, 10));
+        invalidRecovery.navigate('/dashboard');
+        invalidRecovery.onFetch(path => path.includes('/worklog?') ? {total, worklogs: []} : undefined);
+        await invalidRecovery.click('save');
+        assert.equal(invalidRecovery.posts.length, 0, 'an invalid total must not allow a new worklog');
+        assert.equal(invalidRecovery.state().phase, 'stopped');
+        assert.match(invalidRecovery.nodes['[data-error]'].textContent, /Unexpected Jira work log response/);
+    }
     const unknownIdentity = setup({id: 'stopped-2', issue: 'DEMO-101', started: 199000000, ended: 199600000, phase: 'stopped'});
     unknownIdentity.onIdentity(() => ({displayName: 'Demo User'}));
     unknownIdentity.onFetch(foreignMarker('stopped-2'));
