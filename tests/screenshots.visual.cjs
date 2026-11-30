@@ -103,7 +103,7 @@ const groups = [
                 {issue: 'OPS-12', title: 'Meetings and communication'}, {issue: 'DEMO-102', title: 'Test issue: checks and fixes'},
                 {issue: 'DEMO-101', title: 'Test issue: implementation'}]});
         }},
-        {name: 'favorites-open', title: 'Favorites open above the timer', run: async p => {
+        {name: 'favorites-open', title: 'Favorites open with compact rows', run: async p => {
             await p.reset({favorites: [
                 {issue: 'OPS-12', title: 'Meetings and communication', customTitle: '🗣️ Meetings'}, {issue: 'DEMO-102', title: 'Test issue: checks and fixes'},
                 {issue: 'DEMO-101', title: 'Test issue: implementation'}]});

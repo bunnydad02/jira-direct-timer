@@ -129,6 +129,38 @@ test('English controls remain inside the panel at normal and narrow widths', asy
     }
 });
 
+test('Favorite actions fit compactly on one row', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 900});
+    await page.goto('/');
+    await page.evaluate(async () => {
+        await window.playground.ready;
+        await window.playground.reset({favorites: [
+            {issue: 'OPS-12', title: 'Meetings and communication'},
+            {issue: 'DEMO-102', title: 'A deliberately long issue title to verify truncation'}
+        ]});
+    });
+    await page.locator('[data-fav-open]').click();
+    const rows = await page.locator('[data-fav-row]').evaluateAll(elements => elements.map(row => {
+        const bounds = node => {
+            const rect = node.getBoundingClientRect();
+            return {top: rect.top, bottom: rect.bottom, height: rect.height};
+        };
+        const buttons = [...row.querySelectorAll('button')].map(bounds);
+        return {
+            height: row.getBoundingClientRect().height,
+            actionCount: buttons.length,
+            aligned: buttons.every(button => Math.abs(button.top - buttons[0].top) < 1 &&
+                Math.abs(button.bottom - buttons[0].bottom) < 1)
+        };
+    }));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+        expect(row.height).toBeLessThanOrEqual(42);
+        expect(row.actionCount).toBe(3);
+        expect(row.aligned).toBe(true);
+    }
+});
+
 test('Safety: actual storage untouched, network blocked, server rejects writes', async ({page, request}) => {
     await page.addInitScript(() => localStorage.setItem('jira-direct-timer-v1', 'untouched sentinel'));
     await page.goto('/');

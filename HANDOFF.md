@@ -73,6 +73,8 @@ for compatibility with installed copies and saved timer state.
   lists, or unreadable worklogs are visible errors, not zero/partial totals.
 - Favorites: the `favorites N` chip next to "Jira timer" opens a
   compact section above the timer (the chip hides while open; × closes it).
+  Favorite issues use compact single-row entries with title/project details
+  and their minute, start/stop, and menu actions aligned beside them.
   It is the only path that acts on a non-open issue, and only on an explicit
   click: per-row `+min` (15/30/60 prefill only; SAVE/Enter writes, same
   rules as ADD MINUTES, never alters a running timer), `▶` (same switch rules
@@ -185,7 +187,7 @@ must exist. Publishing rewrites these links to the release tag
 (`raw.githubusercontent.com/<owner>/<repo>/v<version>/...`), so each Release
 permanently shows that version's look.
 
-The current userscript metadata and in-panel version are `1.20.0`. On each
+The current userscript metadata and in-panel version are `1.20.1`. On each
 release, keep `@version` and `VERSION` synchronized and retain both GitHub
 update URLs. Tampermonkey updates only after a higher version is published to
 the public `main` branch; a local commit alone does not publish an update.
