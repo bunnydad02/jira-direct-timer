@@ -631,7 +631,7 @@
             await p.reset({favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]});
             await p.click('fav-open');
             await p.idle();
-            includes(p.node('fav-key').textContent, 'Quality Assurance · OPS-12');
+            includes(p.node('fav-key').textContent, 'OPS-12 · Quality Assurance');
             equal(p.node('fav-summary-text').textContent, 'Meetings and communication');
             p.node('fav-menu-toggle').click();
             equal(document.activeElement, p.node('fav-rename'), 'keyboard focus enters the menu');
@@ -664,12 +664,12 @@
             await p.reset({projectError: true, favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]});
             await p.click('fav-open');
             await p.idle();
-            includes(p.node('fav-key').textContent, 'OPS · OPS-12 · project not loaded');
+            includes(p.node('fav-key').textContent, 'OPS-12 · OPS · project not loaded');
             p.projectFailure(false);
             p.node('fav-menu-toggle').click();
             p.node('fav-project-retry').click();
             await p.idle();
-            includes(p.node('fav-key').textContent, 'Quality Assurance · OPS-12');
+            includes(p.node('fav-key').textContent, 'OPS-12 · Quality Assurance');
             await p.reset({latency: 200, favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]});
             p.node('fav-open').click();
             p.node('fav-menu-toggle').click();

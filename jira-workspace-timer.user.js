@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.20.0
+// @version      1.20.1
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -19,7 +19,7 @@
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.20.0';
+    const VERSION = '1.20.1';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
@@ -43,18 +43,18 @@
         #jira-direct-timer [data-fav-heading] {flex:1;color:#526078;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
         #jira-direct-timer [data-fav-header] button {display:inline-flex;flex-shrink:0;width:18px;height:18px;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:#526078;font-size:14px;font-weight:400;line-height:1}
         #jira-direct-timer [data-fav-list] {max-height:45vh;overflow-y:auto}
-        #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:1fr 54px 52px;gap:5px;padding:8px 0;border-top:1px solid #172b4d12;border-radius:3px;transition:background-color .6s ease}
+        #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 24px;align-items:center;gap:3px;padding:0;border-top:1px solid #172b4d12;transition:background-color .6s ease}
         #jira-direct-timer [data-fav-row][data-fresh] {background:#e3f4e8}
-        #jira-direct-timer a[data-fav-info] {display:block;grid-column:1/-1;min-width:0;line-height:1.3;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+        #jira-direct-timer a[data-fav-info] {display:block;grid-column:1;min-width:0;line-height:1.2;color:inherit;text-decoration:none;overflow:hidden}
         #jira-direct-timer a[data-fav-info]:hover [data-fav-summary] {text-decoration:underline}
-        #jira-direct-timer [data-fav-key] {display:block;color:#526078;font-size:10px}
+        #jira-direct-timer [data-fav-key] {display:block;overflow:hidden;color:#526078;font-size:9px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
         #jira-direct-timer [data-fav-dot] {margin-right:3px;color:#20559a}
-        #jira-direct-timer [data-fav-summary] {display:block;color:#253249;font-size:13px;font-weight:700}
-        #jira-direct-timer [data-fav-minutes] {grid-row:2;grid-column:2;min-height:36px;padding:0 4px;font-size:11px}
-        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {grid-row:2;grid-column:3;min-height:36px;padding:0;font-size:15px;color:#fff}
+        #jira-direct-timer [data-fav-summary] {display:block;overflow:hidden;color:#253249;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+        #jira-direct-timer [data-fav-minutes] {grid-row:1;grid-column:2;width:48px;min-width:48px;height:36px;min-height:36px;padding:0 2px;font-size:10px;line-height:1;white-space:nowrap}
+        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {grid-row:1;grid-column:3;width:48px;min-width:48px;height:36px;min-height:36px;padding:0;font-size:15px;line-height:1;color:#fff}
         #jira-direct-timer [data-fav-start] {background:#176538;border-color:#176538}
         #jira-direct-timer [data-fav-stop] {background:#a73434;border-color:#a73434}
-        #jira-direct-timer [data-fav-menu-toggle] {grid-row:2;grid-column:1;justify-self:start;min-width:36px;min-height:36px;padding:0;font-size:18px}
+        #jira-direct-timer [data-fav-menu-toggle] {grid-row:1;grid-column:4;width:24px;min-width:24px;height:36px;min-height:36px;padding:0;font-size:17px;line-height:1}
         #jira-direct-timer [data-fav-menu] {grid-column:1/-1;display:grid;gap:4px;padding:6px;border:1px solid #b9c4d2;border-radius:6px;background:#fff}
         #jira-direct-timer [data-fav-menu] button {text-align:left;min-height:36px}
         #jira-direct-timer [data-fav-name-editor] {display:grid;gap:7px;margin:2px 0 6px;padding:8px;border:1px solid #dfe3e8;border-radius:7px;background:#fff}
@@ -1021,12 +1021,14 @@
         const summary = favoriteNode('span', 'favSummary');
         if (item.running) summary.appendChild(favoriteNode('span', 'favDot', '\u25cf'));
         summary.appendChild(favoriteNode('span', 'favSummaryText', item.title || item.issue));
+        summary.setAttribute('title', item.title || item.issue);
         info.appendChild(summary);
-        const key = favoriteNode('span', 'favKey', `${item.project} \u00b7 ${item.issue}${item.projectError ? ' \u00b7 project not loaded' : ''}`);
+        const key = favoriteNode('span', 'favKey', `${item.issue} \u00b7 ${item.project}${item.projectError ? ' \u00b7 project not loaded' : ''}`);
         if (item.projectError) key.setAttribute('title', `Could not load project name: ${item.projectError}`);
         info.appendChild(key);
         const add = favoriteNode('button', 'favMinutes', '+min');
         add.setAttribute('aria-label', `Add minutes to ${item.issue}`);
+        add.setAttribute('title', `Add minutes to ${item.issue}`);
         add.setAttribute('aria-expanded', String(item.editing));
         add.disabled = item.minutesDisabled;
         add.onclick = () => {
@@ -1045,6 +1047,7 @@
         play.onclick = () => item.running ? stop.onclick() : startFavorite(item.issue);
         const menuToggle = favoriteNode('button', 'favMenuToggle', '\u22ef');
         menuToggle.setAttribute('aria-label', `More actions for ${item.issue}`);
+        menuToggle.setAttribute('title', `More actions for ${item.issue}`);
         menuToggle.setAttribute('aria-expanded', String(item.menuOpen));
         menuToggle.onclick = () => {
             favMenuKey = favMenuKey === item.issue ? null : item.issue;
