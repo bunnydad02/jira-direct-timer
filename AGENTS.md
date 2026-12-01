@@ -21,3 +21,12 @@
   otherwise use the authenticated GitHub API via the configured Git credential
   helper, without exposing credentials. Report blockers clearly.
 - After merging a task branch into `main` and verifying the merge is published on `origin/main`, delete that completed task branch locally and on `origin`. Verify it contains no unmerged work before deleting it; never delete `main` or unrelated active branches. Remote branch cleanup is part of an authorized merge-and-push workflow.
+
+## Learnings
+
+- If GitHub authentication fails despite stored credentials, check whether a
+  path-scoped `credential.useHttpPath` conflicts with host-scoped helper entries.
+  When appropriate, verify the helper's account and repository write access
+  without exposing credentials, then override the path setting for the push:
+  `git -c credential.https://github.com/bunnydad02/jira-direct-timer.git.useHttpPath=false push -u origin HEAD`.
+  Do not print or store credentials; report genuine authentication failures.
