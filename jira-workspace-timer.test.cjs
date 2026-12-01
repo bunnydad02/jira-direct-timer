@@ -1041,40 +1041,39 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     const favoriteMinutes = setup(running(), 0, '30', false, 0, {favorites: [{issue: 'DEMO-103', title: 'Third'}]});
     favoriteMinutes.click('fav-open');
     assert.equal(favRow(favoriteMinutes, 'DEMO-101'), undefined);
-    const favEditor = h => h.nodes['[data-fav-list]'].children.find(child => 'favEditor' in child.dataset);
+    const minuteControls = () => favRow(favoriteMinutes, 'DEMO-103').children[1].children;
     for (const typed of [null, '0']) {
-        favRow(favoriteMinutes, 'DEMO-103').children[1].onclick();
-        const zeroEditor = favEditor(favoriteMinutes);
+        const [input, save] = minuteControls();
         if (typed !== null) {
-            zeroEditor.children[1].children[0].value = typed;
-            zeroEditor.children[1].children[0].oninput();
+            input.value = typed;
+            input.oninput();
         }
-        await zeroEditor.children[1].children[1].onclick();
+        await save.onclick();
         assert.equal(favoriteMinutes.posts.length, 0, 'empty or zero favorite minutes must not write');
         assert.equal(favoriteMinutes.nodes['[data-error]'].textContent, '');
         assert.equal(favoriteMinutes.toasts().at(-1).dataset.toast, 'empty');
-        assert.equal(favEditor(favoriteMinutes), undefined, 'zero minutes close the editor');
+        assert.equal(minuteControls()[0].value, '', 'zero minutes clear the field');
         assert.deepEqual(favoriteMinutes.state(), running());
     }
     assert.equal(favoriteMinutes.toasts().length, 2);
-    favRow(favoriteMinutes, 'DEMO-103').children[1].onclick();
-    const editor = favEditor(favoriteMinutes);
-    assert.equal(editor.children.length, 2, 'the editor has no duplicate label: quick buttons, then field and save');
-    editor.children[1].children[0].value = '-5';
-    editor.children[1].children[0].oninput();
-    await editor.children[1].children[1].onclick();
+    let [input, save] = minuteControls();
+    assert.equal(input.placeholder, '+min');
+    input.value = '-5';
+    input.oninput();
+    await save.onclick();
     assert.equal(favoriteMinutes.posts.length, 0);
     assert.match(favoriteMinutes.nodes['[data-error]'].textContent, /positive/);
     assert.doesNotMatch(favoriteMinutes.nodes['[data-error]'].textContent, /duplicate/);
-    assert.ok(favEditor(favoriteMinutes), 'invalid minutes keep the editor open');
-    editor.children[0].children[1].onclick();
-    assert.equal(editor.children[1].children[0].value, '30', 'quick buttons only prefill the minutes');
+    [input, save] = minuteControls();
+    assert.equal(input.value, '-5', 'invalid minutes remain available for correction');
+    input.value = '30';
+    input.oninput();
     assert.equal(favoriteMinutes.posts.length, 0);
-    await editor.children[1].children[1].onclick();
+    await save.onclick();
     assert.match(favoriteMinutes.posts[0].path, /DEMO-103\/worklog/);
     assert.equal(favoriteMinutes.posts[0].body.timeSpentSeconds, 1800);
     assert.deepEqual(favoriteMinutes.state(), running(), 'favorite minutes keep the running timer untouched');
-    assert.equal(favoriteMinutes.nodes['[data-fav-list]'].children.some(child => 'favEditor' in child.dataset), false);
+    assert.equal(minuteControls()[0].value, '');
 
     const openFavorite = setup(null, 0, '30', false, 0, {favorites: [{issue: 'DEMO-101', title: ''}]});
     openFavorite.click('fav-open');

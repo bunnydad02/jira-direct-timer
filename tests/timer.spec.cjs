@@ -129,8 +129,8 @@ test('English controls remain inside the panel at normal and narrow widths', asy
     }
 });
 
-test('Favorite actions fit compactly on one row', async ({page}) => {
-    await page.setViewportSize({width: 320, height: 900});
+test('Favorite cards use two columns and collapse responsively', async ({page}) => {
+    await page.setViewportSize({width: 800, height: 900});
     await page.goto('/');
     await page.evaluate(async () => {
         await window.playground.ready;
@@ -140,25 +140,23 @@ test('Favorite actions fit compactly on one row', async ({page}) => {
         ]});
     });
     await page.locator('[data-fav-open]').click();
-    const rows = await page.locator('[data-fav-row]').evaluateAll(elements => elements.map(row => {
-        const bounds = node => {
-            const rect = node.getBoundingClientRect();
-            return {top: rect.top, bottom: rect.bottom, height: rect.height};
-        };
-        const buttons = [...row.querySelectorAll('button')].map(bounds);
-        return {
-            height: row.getBoundingClientRect().height,
-            actionCount: buttons.length,
-            aligned: buttons.every(button => Math.abs(button.top - buttons[0].top) < 1 &&
-                Math.abs(button.bottom - buttons[0].bottom) < 1)
-        };
-    }));
-    expect(rows).toHaveLength(2);
-    for (const row of rows) {
-        expect(row.height).toBeLessThanOrEqual(42);
-        expect(row.actionCount).toBe(3);
-        expect(row.aligned).toBe(true);
-    }
+    const panel = page.locator('#jira-direct-timer');
+    const cards = page.locator('[data-fav-row]');
+    expect(await panel.evaluate(el => el.getBoundingClientRect().width)).toBe(390);
+    expect(await cards.count()).toBe(2);
+    let first = await cards.nth(0).boundingBox();
+    let second = await cards.nth(1).boundingBox();
+    expect(Math.abs(first.y - second.y)).toBeLessThan(1);
+    expect(second.x).toBeGreaterThan(first.x + first.width - 1);
+    await expect(cards.nth(0).locator('[data-fav-minutes-input]')).toHaveAttribute('placeholder', '+min');
+    expect(await cards.nth(0).locator('[data-fav-minutes-input]').evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(44);
+    await expect(page.locator('[data-fav-quick]')).toHaveCount(0);
+    await page.setViewportSize({width: 320, height: 900});
+    first = await cards.nth(0).boundingBox();
+    second = await cards.nth(1).boundingBox();
+    expect(second.y).toBeGreaterThan(first.y);
+    await page.locator('[data-fav-close]').click();
+    expect(await panel.evaluate(el => el.getBoundingClientRect().width)).toBe(240);
 });
 
 test('Safety: actual storage untouched, network blocked, server rejects writes', async ({page, request}) => {

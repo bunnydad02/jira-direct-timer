@@ -34,7 +34,7 @@ for compatibility with installed copies and saved timer state.
   overlap, so users must avoid recording the same time twice.
   `0` or a blank field (also in favorites `+min`) is a deliberate no-op
   (1.18.1): no lock, no POST, no panel error, unchanged timer; show the
-  `data-toast="empty"` toast, clear the field and close the `+min` editor.
+  `data-toast="empty"` toast and clear the field.
   A number input reports typed text as blank with `validity.badInput`; that
   stays a validation error. Validation errors (`InputError`) omit the
   duplicate-write warning appended to real write failures.
@@ -60,7 +60,8 @@ for compatibility with installed copies and saved timer state.
   properties and attributes through `update()`/`updateAttr()` so unchanged
   values emit no DOM mutations (Chromium test "Unchanged renders do not
   mutate the DOM"); only the clock text changes once per second.
-- The 240px panel uses green for the open tracked issue, blue for a different
+- The 240px panel (390px while favorites are open, constrained by the viewport)
+  uses green for the open tracked issue, blue for a different
   tracked issue, and red when idle. Issue and title link to the tracked issue.
   The current issue's all-pages worklog total for the signed-in user appears
   below the clock, with that user's total including subtasks in parentheses
@@ -72,11 +73,11 @@ for compatibility with installed copies and saved timer state.
   and must not supply personal totals. Missing identities, malformed subtask
   lists, or unreadable worklogs are visible errors, not zero/partial totals.
 - Favorites: the `favorites N` chip next to "Jira timer" opens a
-  compact section above the timer (the chip hides while open; × closes it).
-  Favorite issues use compact single-row entries with title/project details
-  and their minute, start/stop, and menu actions aligned beside them.
+  section above the timer (the chip hides while open; × closes it).
+  Favorite issues use two-column cards, or one column on narrow screens, with
+  title/project details and inline minute, start/stop, and menu actions.
   It is the only path that acts on a non-open issue, and only on an explicit
-  click: per-row `+min` (15/30/60 prefill only; SAVE/Enter writes, same
+  click: per-card `+min` (type directly; ✓/Enter writes, same
   rules as ADD MINUTES, never alters a running timer), `▶` (same switch rules
   as START, then collapse with a 0.45s animation, immediate under reduced
   motion; on failure stay open with the error), `■` on the tracked row
@@ -187,7 +188,7 @@ must exist. Publishing rewrites these links to the release tag
 (`raw.githubusercontent.com/<owner>/<repo>/v<version>/...`), so each Release
 permanently shows that version's look.
 
-The current userscript metadata and in-panel version are `1.20.2`. On each
+The current userscript metadata and in-panel version are `1.20.3`. On each
 release, keep `@version` and `VERSION` synchronized and retain both GitHub
 update URLs. Tampermonkey updates only after a higher version is published to
 the public `main` branch; a local commit alone does not publish an update.

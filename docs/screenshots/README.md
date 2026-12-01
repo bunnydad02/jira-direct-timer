@@ -43,7 +43,7 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 | State | Screenshot |
 | --- | --- |
 | Favorites chip with count (`favorites-chip`) | ![Favorites chip with count](./favorites-chip.png) |
-| Favorites open with compact rows (`favorites-open`) | ![Favorites open with compact rows](./favorites-open.png) |
+| Favorites open with two-column cards (`favorites-open`) | ![Favorites open with two-column cards](./favorites-open.png) |
 | Favorite issue menu (`favorites-menu`) | ![Favorite issue menu](./favorites-menu.png) |
 | Edit custom name and emoji (`favorites-rename`) | ![Edit custom name and emoji](./favorites-rename.png) |
 | Search: new-tab link and + adds (`favorites-search`) | ![Search: new-tab link and + adds](./favorites-search.png) |
