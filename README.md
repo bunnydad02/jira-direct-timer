@@ -58,12 +58,14 @@ Tampermonkey updates from `main`; GitHub Releases document published versions.
   creation outside this page. Its indicator is bold green with a filled dot
   when enabled, gray with a hollow dot when disabled, and red `auto !` for
   corrupted settings; the tooltip shows the configured minutes.
-- The `favorites N` chip opens up to 10 favorites. Each shows its title,
+- The `favorites N` chip opens up to 10 favorites as two-column cards (one
+  column on narrow screens). Each shows its title,
   project name and key. The `⋯` menu edits a local custom name including emoji,
   restores the original or removes the favorite; Jira itself is unchanged.
   Use the keyboard to enter emoji (Windows: `Win + .`). A project loading
   failure shows the project key and error, with retry in the menu.
-  `+min` logs minutes to that issue; `▶` starts it even when not open and
+  Type minutes directly into `+min` and press Enter or ✓ to log them to that
+  issue; typing alone never logs time. `▶` starts it even when not open and
   closes the list; `■` stops a running favorite. `+` opens search: clicking a
   result opens it in a new tab, while its `+` adds it. Search is disabled with
   an explanation when the list is full.

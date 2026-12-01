@@ -103,7 +103,7 @@ const groups = [
                 {issue: 'OPS-12', title: 'Meetings and communication'}, {issue: 'DEMO-102', title: 'Test issue: checks and fixes'},
                 {issue: 'DEMO-101', title: 'Test issue: implementation'}]});
         }},
-        {name: 'favorites-open', title: 'Favorites open with compact rows', run: async p => {
+        {name: 'favorites-open', title: 'Favorites open with two-column cards', run: async p => {
             await p.reset({favorites: [
                 {issue: 'OPS-12', title: 'Meetings and communication', customTitle: '🗣️ Meetings'}, {issue: 'DEMO-102', title: 'Test issue: checks and fixes'},
                 {issue: 'DEMO-101', title: 'Test issue: implementation'}]});
@@ -134,8 +134,8 @@ const groups = [
         {name: 'favorites-minutes', title: '+min on a favorite issue', run: async p => {
             await p.reset({favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}, {issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]});
             await p.click('fav-open');
-            p.node('fav-list').querySelector('[data-fav-minutes]').click();
-            p.node('fav-quick').click();
+            p.node('fav-minutes-input').value = '30';
+            p.node('fav-minutes-input').dispatchEvent(new Event('input'));
         }},
         {name: 'favorites-running', title: 'Running favorite: stop instead of start', run: async (p, ms) => {
             await p.reset({issue: 'DEMO-101', state: {id: 'shot', issue: 'DEMO-102', started: p.now() - ms, ended: null, phase: 'running'},

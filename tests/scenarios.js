@@ -278,13 +278,12 @@
             }
             await p.click('fav-open');
             for (const value of ['0', '']) {
-                p.node('fav-list').querySelector('[data-fav-minutes]').click();
                 p.node('fav-minutes-input').value = value;
                 p.node('fav-minutes-input').dispatchEvent(new Event('input'));
                 p.node('fav-minutes-save').click();
                 await p.idle();
                 equal(p.posts().length, 0);
-                equal(p.node('fav-editor'), null, 'zero minutes close the editor');
+                equal(p.node('fav-minutes-input').value, '', 'zero minutes clear the field');
                 equal(p.node('error').textContent, '');
             }
             equal(p.node('toasts').querySelectorAll('[data-toast="empty"]').length, 4);
@@ -689,8 +688,8 @@
             const list = p.node('fav-list');
             if (list.scrollHeight <= list.clientHeight) throw new Error('Long favorites list must scroll');
             const start = p.node('fav-start').getBoundingClientRect();
-            const minutes = p.node('fav-minutes').getBoundingClientRect();
-            if (start.width < 48 || start.height < 36 || minutes.width < 48 || minutes.height < 36) throw new Error('Favorite actions must be easy to click');
+            const minutes = p.node('fav-minutes-input').getBoundingClientRect();
+            if (start.width < 34 || start.height < 32 || minutes.width < 35 || minutes.height < 32) throw new Error('Favorite actions must remain usable');
             await p.reset({favorites: [{issue: 'OPS-12', title: 'Original', customTitle: 42}]});
             await p.click('fav-open');
             includes(p.node('fav-error').textContent, 'corrupted');
@@ -710,20 +709,43 @@
             includes(p.node('measuring').textContent, 'OPS-12');
             toast(p, 'saved', '00:02:00', 'DEMO-102');
         }},
+        {title: 'Favorites: drafts survive updates and uncertain saves recover safely', async run(p) {
+            const state = running(p, 'DEMO-102');
+            await p.reset({state, latency: 200, favorites: [
+                {issue: 'OPS-12', title: 'Meetings'}, {issue: 'DEMO-101', title: 'Implementation'}]});
+            p.node('fav-open').click();
+            const first = p.node('fav-list').querySelector('[data-fav-issue="OPS-12"] [data-fav-minutes-input]');
+            first.focus();
+            first.value = '17';
+            first.dispatchEvent(new Event('input'));
+            await p.idle();
+            const restored = p.node('fav-list').querySelector('[data-fav-issue="OPS-12"] [data-fav-minutes-input]');
+            equal(restored.value, '17', 'project loading preserves the draft');
+            equal(document.activeElement, restored, 'project loading preserves input focus');
+            p.failure('after');
+            p.node('fav-list').querySelector('[data-fav-issue="OPS-12"] [data-fav-minutes-save]').click();
+            await p.idle();
+            includes(p.node('error').textContent, 'Simulated response loss');
+            equal(p.state().manualEntry.phase, 'pending');
+            equal(p.node('fav-minutes-input').disabled, true, 'pending entry blocks another favorite write');
+            equal(p.node('fav-minutes-input').value, '', 'a persisted entry clears its draft to prevent a duplicate');
+            await p.click('save');
+            equal(p.posts().length, 1, 'recovery does not duplicate the worklog');
+            equal(p.state(), state);
+            equal(p.node('fav-minutes-input').value, '', 'verified entry does not leave a stale draft');
+        }},
         {title: 'Favorites: +min on selected issue, limit and corrupted list', async run(p) {
             const state = running(p, 'DEMO-102');
             await p.reset({state, favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]});
             await p.click('fav-open');
-            p.node('fav-list').querySelector('[data-fav-minutes]').click();
-            equal(document.activeElement, p.node('fav-minutes-input'));
-            [...p.node('fav-editor').querySelectorAll('[data-fav-quick]')].find(node => node.textContent === '30').click();
-            equal(p.node('fav-minutes-input').value, '30');
-            equal(p.posts().length, 0, 'quick buttons only prefill');
-            p.node('fav-minutes-save').click();
+            p.node('fav-minutes-input').value = '30';
+            p.node('fav-minutes-input').dispatchEvent(new Event('input'));
+            equal(p.posts().length, 0, 'typing does not write');
+            p.node('fav-minutes-input').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
             await p.idle();
             equal([p.posts()[0].issue, p.posts()[0].body.timeSpentSeconds], ['OPS-12', 1800]);
             equal(p.state(), state, 'running timer unchanged');
-            equal(p.node('fav-editor'), null);
+            equal(p.node('fav-minutes-input').value, '');
             await p.reset({favorites: Array.from({length: 10}, (_, index) => ({issue: `FULL-${index + 1}`, title: 'Full list'}))});
             await p.click('fav-open');
             await p.click('fav-add');

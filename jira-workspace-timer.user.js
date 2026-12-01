@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.20.2
+// @version      1.20.3
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -19,13 +19,14 @@
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.20.2';
+    const VERSION = '1.20.3';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
     styles.textContent = `
         #timer-sidebar {display:none!important}
         #jira-direct-timer {position:fixed;left:20px;bottom:20px;z-index:10000;width:240px;max-width:calc(100vw - 40px);box-sizing:border-box;padding:14px;border:1px solid #e4b9b9;border-radius:12px;background:#fff2f2;color:#253249;box-shadow:0 6px 24px #172b4d24;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+        #jira-direct-timer[data-favorites-open="true"] {width:390px}
         #jira-direct-timer[data-running="true"] {background:#effaf2;border-color:#a6d8b4}
         #jira-direct-timer[data-other="true"] {background:#edf4ff;border-color:#9abce8}
         #jira-direct-timer strong {display:block;font-size:12px;font-weight:600;color:#526078;margin-bottom:10px}
@@ -42,32 +43,30 @@
         #jira-direct-timer [data-fav-header] {display:flex;align-items:center;gap:4px;min-height:18px;margin-bottom:2px}
         #jira-direct-timer [data-fav-heading] {flex:1;color:#526078;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
         #jira-direct-timer [data-fav-header] button {display:inline-flex;flex-shrink:0;width:18px;height:18px;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:#526078;font-size:14px;font-weight:400;line-height:1}
-        #jira-direct-timer [data-fav-list] {max-height:45vh;overflow-y:auto}
-        #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 24px;align-items:center;gap:3px;padding:0;border-top:1px solid #172b4d12;transition:background-color .6s ease}
+        #jira-direct-timer [data-fav-list] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;max-height:45vh;overflow-y:auto}
+        #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px 24px;align-items:center;gap:4px;padding:7px;border:1px solid #172b4d20;border-radius:7px;background:#ffffff80;transition:background-color .6s ease}
         #jira-direct-timer [data-fav-row][data-fresh] {background:#e3f4e8}
-        #jira-direct-timer a[data-fav-info] {display:block;grid-column:1;min-width:0;line-height:1.2;color:inherit;text-decoration:none;overflow:hidden}
+        #jira-direct-timer a[data-fav-info] {display:block;grid-column:1/-1;min-width:0;line-height:1.2;color:inherit;text-decoration:none;overflow:hidden}
         #jira-direct-timer a[data-fav-info]:hover [data-fav-summary] {text-decoration:underline}
         #jira-direct-timer [data-fav-key] {display:block;overflow:hidden;color:#526078;font-size:9px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
         #jira-direct-timer [data-fav-dot] {margin-right:3px;color:#20559a}
         #jira-direct-timer [data-fav-summary] {display:block;overflow:hidden;color:#253249;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-        #jira-direct-timer [data-fav-minutes] {grid-row:1;grid-column:2;width:48px;min-width:48px;height:36px;min-height:36px;padding:0 2px;font-size:10px;line-height:1;white-space:nowrap}
-        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {grid-row:1;grid-column:3;width:48px;min-width:48px;height:36px;min-height:36px;padding:0;font-size:15px;line-height:1;color:#fff}
+        #jira-direct-timer [data-fav-minutes] {display:flex;min-width:0;gap:3px}
+        #jira-direct-timer [data-fav-minutes-input] {flex:0 1 44px;width:44px;height:32px;padding:0 3px;text-align:center;font-size:10px;-moz-appearance:textfield}
+        #jira-direct-timer [data-fav-minutes-input]::-webkit-inner-spin-button,#jira-direct-timer [data-fav-minutes-input]::-webkit-outer-spin-button {margin:0;-webkit-appearance:none}
+        #jira-direct-timer [data-fav-minutes-save] {width:24px;min-width:24px;height:32px;padding:0;font-size:13px}
+        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {width:34px;min-width:34px;height:32px;padding:0;font-size:15px;line-height:1;color:#fff}
         #jira-direct-timer [data-fav-start] {background:#176538;border-color:#176538}
         #jira-direct-timer [data-fav-stop] {background:#a73434;border-color:#a73434}
-        #jira-direct-timer [data-fav-menu-toggle] {grid-row:1;grid-column:4;width:24px;min-width:24px;height:36px;min-height:36px;padding:0;font-size:17px;line-height:1}
+        #jira-direct-timer [data-fav-menu-toggle] {width:24px;min-width:24px;height:32px;padding:0;font-size:17px;line-height:1}
         #jira-direct-timer [data-fav-menu] {grid-column:1/-1;display:grid;gap:4px;padding:6px;border:1px solid #b9c4d2;border-radius:6px;background:#fff}
         #jira-direct-timer [data-fav-menu] button {text-align:left;min-height:36px}
-        #jira-direct-timer [data-fav-name-editor] {display:grid;gap:7px;margin:2px 0 6px;padding:8px;border:1px solid #dfe3e8;border-radius:7px;background:#fff}
+        #jira-direct-timer [data-fav-name-editor] {grid-column:1/-1;display:grid;gap:7px;margin:2px 0 6px;padding:8px;border:1px solid #dfe3e8;border-radius:7px;background:#fff}
         #jira-direct-timer [data-fav-name-input] {width:100%;height:36px}
         #jira-direct-timer [data-fav-name-hint] {font-size:10px;color:#526078;overflow-wrap:anywhere}
         #jira-direct-timer [data-fav-name-actions] {display:flex;flex-wrap:wrap;gap:4px}
         #jira-direct-timer [data-fav-name-actions] button {min-height:34px}
-        #jira-direct-timer [data-fav-editor] {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:2px 0 6px;padding:8px;border:1px solid #dfe3e8;border-radius:7px;background:#fff}
-        #jira-direct-timer [data-fav-editor-row] {display:flex;align-items:center;gap:6px}
-        #jira-direct-timer [data-fav-quick] {flex:1;height:24px;padding:0 6px;font-size:10px}
-        #jira-direct-timer [data-fav-minutes-input] {flex:1;width:0;height:26px;padding:0 8px;font-size:12px;-moz-appearance:textfield}
-        #jira-direct-timer [data-fav-minutes-input]::-webkit-inner-spin-button,#jira-direct-timer [data-fav-minutes-input]::-webkit-outer-spin-button {margin:0;-webkit-appearance:none}
-        #jira-direct-timer [data-fav-minutes-save] {height:26px;padding:0 10px;border-color:#176538;background:#176538;color:#fff;font-size:10px}
+        @media (max-width:380px) {#jira-direct-timer [data-fav-list] {grid-template-columns:minmax(0,1fr)}}
         #jira-direct-timer [data-fav-body] input:focus-visible {outline:0;border-color:#0052cc;box-shadow:0 0 0 2px #0052cc33}
         #jira-direct-timer [data-fav-search-wrap] {position:relative;margin-top:2px}
         #jira-direct-timer [data-fav-search] {display:block;width:100%;height:26px;padding:0 24px 0 7px;border-color:#4c8be0;font-size:11px}
@@ -87,7 +86,7 @@
         #jira-direct-timer [data-fav-message] {padding:5px 7px;color:#526078;font-size:9px}
         #jira-direct-timer [data-fav-message][data-state="error"] {color:#ae2a19;white-space:pre-wrap;overflow-wrap:anywhere}
         #jira-direct-timer [data-fav-limit] {margin-top:4px;color:#ae2a19;font-size:9px;line-height:1.35}
-        #jira-direct-timer [data-fav-empty] {padding:3px 0;color:#526078;font-size:9px}
+        #jira-direct-timer [data-fav-empty] {grid-column:1/-1;padding:3px 0;color:#526078;font-size:9px}
         #jira-direct-timer [data-fav-error] {color:#ae2a19;font-size:9px;white-space:pre-wrap;overflow-wrap:anywhere}
         #jira-direct-timer [data-fav-error]:not(:empty) {margin-top:4px}
         #jira-direct-timer [data-version] {color:inherit;text-decoration:none;opacity:.55}
@@ -249,10 +248,7 @@
     let favSearchItems = [];
     let favSearchSeq = 0;
     let favSearchTimer = null;
-    let favEditKey = null;
-    let favEditValue = '';
-    let favEditInvalid = false;
-    let favFocusEditor = false;
+    const favMinuteDrafts = new Map();
     let favMenuKey = null;
     let favNameKey = null;
     let favNameValue = '';
@@ -729,7 +725,7 @@
         showEmptyToast();
         return true;
     }
-    async function addMinutes(key, raw) {
+    async function addMinutes(key, raw, onPersist) {
         if (!key) throw new Error('Open a Jira issue.');
         const count = parseMinutes(raw);
         if (count === null) throw new InputError('Enter a positive whole number of minutes.');
@@ -740,15 +736,18 @@
         if (old && old.phase === 'running') {
             old.manualEntry = entry;
             write(old);
+            if (onPersist) onPersist();
             await finishIndependentManual(old);
         } else if (old && old.phase !== 'saved') {
             delete old.nextIssue;
             old.manualNext = entry;
             write(old);
+            if (onPersist) onPersist();
             await saveEntry(old);
             await finishManual(old);
         } else {
             write(entry);
+            if (onPersist) onPersist();
             await saveEntry(entry);
         }
     }
@@ -813,7 +812,7 @@
         favAdd.focus();
     }
     function removeFavorite(key) {
-        if (favEditKey === key) favEditKey = null;
+        favMinuteDrafts.delete(key);
         if (favNameKey === key) favNameKey = null;
         favMenuKey = null;
         changeFavorites(list => list.filter(value => value.issue !== key));
@@ -849,8 +848,7 @@
     }
     function closeFavorites(animate) {
         closeFavoriteSearch();
-        favEditKey = null;
-        favEditValue = '';
+        favMinuteDrafts.clear();
         favMenuKey = null;
         favNameKey = null;
         favMessage = '';
@@ -902,10 +900,12 @@
         if (await act(() => startTimer(key))) closeFavorites(true);
     }
     async function saveFavoriteMinutes(key) {
-        if (skipEmptyMinutes(favEditValue, favEditInvalid) || await act(() => addMinutes(key, favEditValue))) {
-            favEditKey = null;
-            favEditValue = '';
-            favEditInvalid = false;
+        const draft = favMinuteDrafts.get(key) || {value: '', invalid: false};
+        if (skipEmptyMinutes(draft.value, draft.invalid) || await act(() => addMinutes(key, draft.value, () => {
+            favMinuteDrafts.delete(key);
+        }))) {
+            favMinuteDrafts.delete(key);
+            favoritesSignature = '';
             render();
         }
     }
@@ -921,50 +921,33 @@
         node.setAttribute('rel', 'noopener noreferrer');
         return node;
     }
-    function favoriteEditor(key) {
-        const editor = favoriteNode('div', 'favEditor');
-        const quick = favoriteNode('div', 'favEditorRow');
+    function favoriteMinutes(item) {
+        const editor = favoriteNode('div', 'favMinutes');
         const input = favoriteNode('input', 'favMinutesInput');
         input.type = 'number';
         input.min = '1';
         input.step = '1';
-        input.value = favEditValue;
-        input.placeholder = 'minutes';
-        input.setAttribute('aria-label', `Minutes for ${key}`);
+        input.value = favMinuteDrafts.get(item.issue)?.value || '';
+        input.placeholder = '+min';
+        input.disabled = item.minutesDisabled;
+        input.setAttribute('aria-label', `Minutes for ${item.issue}`);
         input.oninput = () => {
-            favEditValue = input.value;
-            favEditInvalid = !!(input.validity && input.validity.badInput);
+            favMinuteDrafts.set(item.issue, {value: input.value, invalid: !!(input.validity && input.validity.badInput)});
         };
-        for (const count of ['15', '30', '60']) {
-            const button = favoriteNode('button', 'favQuick', count);
-            button.setAttribute('aria-label', `Fill in ${count} minutes`);
-            button.onclick = () => {
-                favEditValue = count;
-                favEditInvalid = false;
-                input.value = count;
-                input.focus();
-            };
-            quick.appendChild(button);
-        }
-        const row = favoriteNode('div', 'favEditorRow');
-        const submit = favoriteNode('button', 'favMinutesSave', 'SAVE');
-        submit.setAttribute('aria-label', `Save minutes to ${key}`);
-        submit.disabled = busy;
-        submit.onclick = () => saveFavoriteMinutes(key);
+        const submit = favoriteNode('button', 'favMinutesSave', '\u2713');
+        submit.setAttribute('aria-label', `Save minutes to ${item.issue}`);
+        submit.setAttribute('title', `Save minutes to ${item.issue}`);
+        submit.disabled = item.minutesDisabled;
+        submit.onclick = () => saveFavoriteMinutes(item.issue);
         input.onkeydown = event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                if (!submit.disabled) saveFavoriteMinutes(key);
-            } else if (event.key === 'Escape') {
-                favEditKey = null;
-                render();
+                if (!submit.disabled) saveFavoriteMinutes(item.issue);
             }
         };
-        row.appendChild(input);
-        row.appendChild(submit);
-        editor.appendChild(quick);
-        editor.appendChild(row);
-        return {editor, input};
+        editor.appendChild(input);
+        editor.appendChild(submit);
+        return editor;
     }
     function favoriteNameEditor(item) {
         const editor = favoriteNode('div', 'favNameEditor');
@@ -1022,20 +1005,7 @@
         const key = favoriteNode('span', 'favKey', `${item.issue} \u00b7 ${item.project}${item.projectError ? ' \u00b7 project not loaded' : ''}`);
         if (item.projectError) key.setAttribute('title', `Could not load project name: ${item.projectError}`);
         info.appendChild(key);
-        const add = favoriteNode('button', 'favMinutes', '+min');
-        add.setAttribute('aria-label', `Add minutes to ${item.issue}`);
-        add.setAttribute('title', `Add minutes to ${item.issue}`);
-        add.setAttribute('aria-expanded', String(item.editing));
-        add.disabled = item.minutesDisabled;
-        add.onclick = () => {
-            favMenuKey = null;
-            favNameKey = null;
-            favEditKey = favEditKey === item.issue ? null : item.issue;
-            favEditValue = '';
-            favEditInvalid = false;
-            favFocusEditor = !!favEditKey;
-            render();
-        };
+        const add = favoriteMinutes(item);
         const play = favoriteNode('button', item.running ? 'favStop' : 'favStart', item.running ? '\u25a0' : '\u25b6');
         play.setAttribute('aria-label', `${item.running ? 'Stop' : 'Start'} timer for ${item.issue}`);
         play.setAttribute('title', `${item.running ? 'Stop' : 'Start'} timer for ${item.issue}`);
@@ -1049,7 +1019,6 @@
             favMenuKey = favMenuKey === item.issue ? null : item.issue;
             favFocusMenu = !!favMenuKey;
             favFocusToggle = favMenuKey ? null : item.issue;
-            favEditKey = null;
             favNameKey = null;
             render();
         };
@@ -1117,6 +1086,7 @@
             storageError = e.message;
         }
         update(favOpen, 'hidden', favoritesOpen);
+        update(panel.dataset, 'favoritesOpen', String(favoritesOpen));
         update(favOpen.dataset, 'state', storageError ? 'error' : 'ok');
         update(favCount, 'textContent', storageError ? '!' : String(list.length));
         updateAttr(favOpen, 'aria-label', storageError ? 'Favorites: list is corrupted. Open' :
@@ -1157,7 +1127,6 @@
             projectError: favoriteProjects.get(favorite.issue)?.error || '',
             running: favorite.issue === runningIssue,
             fresh: favorite.issue === fresh,
-            editing: favorite.issue === favEditKey,
             nameEditing: favorite.issue === favNameKey,
             menuOpen: favorite.issue === favMenuKey,
             startDisabled: blocked || (active && value.issue === favorite.issue),
@@ -1165,13 +1134,12 @@
             minutesDisabled: blocked || !!(value && value.phase === 'pending')
         }));
         const saved = new Set(list.map(favorite => favorite.issue));
-        const signature = JSON.stringify([items, storageError, favSearchOpen, favSearchState, favSearchItems, favMessage, favEditKey, busy, full]);
+        const signature = JSON.stringify([items, storageError, favSearchOpen, favSearchState, favSearchItems, favMessage, busy, full]);
         if (signature === favoritesSignature) return;
         favoritesSignature = signature;
         const focusedName = document.activeElement && document.activeElement.dataset && 'favNameInput' in document.activeElement.dataset;
-        const focusedMinutes = document.activeElement && document.activeElement.dataset && 'favMinutesInput' in document.activeElement.dataset;
         const activeRow = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fav-row]');
-        const activeAction = activeRow && ['favMenuToggle', 'favRename', 'favRemove', 'favProjectRetry', 'favMinutes', 'favStart', 'favStop']
+        const activeAction = activeRow && ['favMenuToggle', 'favRename', 'favRemove', 'favProjectRetry', 'favMinutesInput', 'favMinutesSave', 'favStart', 'favStop']
             .find(name => name in document.activeElement.dataset);
         const activeIssue = activeRow && activeRow.dataset.favIssue;
         const selectionStart = focusedName ? document.activeElement.selectionStart : null;
@@ -1185,14 +1153,9 @@
             rows.push(row);
             if (item.menuOpen && favFocusMenu) menuFocus = row.children[4].children[0];
             if (favFocusToggle === item.issue) toggleFocus = row.children[3];
-            if (item.editing) {
-                const {editor, input} = favoriteEditor(item.issue);
-                rows.push(editor);
-                if (favFocusEditor || focusedMinutes) editorInput = input;
-            }
             if (item.nameEditing) {
                 const {editor, input} = favoriteNameEditor(item);
-                rows.push(editor);
+                row.appendChild(editor);
                 if (favFocusName || focusedName) editorInput = input;
             }
         }
@@ -1200,7 +1163,7 @@
             rows.push(favoriteNode('div', 'favEmpty', 'No favorites yet. Add an issue using +.'));
         }
         favList.replaceChildren(...rows);
-        if (editorInput && (favFocusEditor || favFocusName || focusedName || focusedMinutes)) {
+        if (editorInput && (favFocusName || focusedName)) {
             editorInput.focus();
             if (focusedName && selectionStart !== null && selectionEnd !== null) editorInput.setSelectionRange(selectionStart, selectionEnd);
         } else if (menuFocus) menuFocus.focus();
@@ -1211,7 +1174,6 @@
             const action = row && row.querySelector(`[data-${attribute}]`);
             if (action) action.focus();
         }
-        favFocusEditor = false;
         favFocusName = false;
         favFocusMenu = false;
         favFocusToggle = null;
@@ -1231,7 +1193,6 @@
     };
     favAdd.onclick = () => {
         favSearchOpen = true;
-        favEditKey = null;
         favMenuKey = null;
         favNameKey = null;
         favMessage = '';
