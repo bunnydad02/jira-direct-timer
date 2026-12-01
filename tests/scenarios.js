@@ -759,6 +759,38 @@
             equal(p.node('fav-add').disabled, true);
             equal(p.favoritesRaw(), '{broken', 'corrupted favorites are never overwritten');
             equal(p.posts().length, 0);
+        }},
+        {title: 'Security: untrusted Jira and storage text renders as inert text', async run(p) {
+            const payload = label => `<img src=x onerror="window.__jdtXss='${label}'"><script>window.__jdtXss='${label}'</script>${label}`;
+            window.__jdtXss = undefined;
+            await p.reset({
+                titles: {'DEMO-102': payload('summary'), 'DEMO-103': payload('picker')},
+                projects: {OPS: payload('project')},
+                favorites: [{issue: 'OPS-12', title: payload('favorite')}]
+            });
+            p.externalState({...running(p), title: payload('state')});
+            await p.idle();
+            equal(p.node('title').textContent, payload('state'), 'stored timer title');
+            p.externalState(running(p, 'DEMO-102'));
+            await waitFor(() => p.node('title').textContent === payload('summary'));
+            await p.click('fav-open');
+            await waitFor(() => p.node('fav-list').textContent.includes(payload('project')));
+            includes(p.node('fav-list').textContent, payload('favorite'));
+            await p.click('fav-add');
+            const search = p.node('fav-search');
+            search.value = 'DEMO-103';
+            search.dispatchEvent(new Event('input'));
+            await waitFor(() => p.node('fav-results').textContent.includes(payload('picker')));
+            p.pickerHttpError({errorMessages: [payload('jira-error')]});
+            search.value = 'DEMO-10';
+            search.dispatchEvent(new Event('input'));
+            await waitFor(() => p.panel().textContent.includes(`Search failed: Jira HTTP 400: ${payload('jira-error')}`));
+            await p.sleep(100);
+            const active = [...p.panel().querySelectorAll('*')].filter(node => ['IMG', 'SCRIPT', 'IFRAME', 'OBJECT', 'EMBED'].includes(node.tagName) ||
+                [...node.attributes].some(attribute => /^on/i.test(attribute.name) || /^\s*javascript:/i.test(attribute.value)));
+            equal(active.map(node => node.outerHTML.slice(0, 120)), [], 'no markup created from untrusted text');
+            equal(window.__jdtXss, undefined, 'no injected handler executed');
+            equal(p.posts().length, 0);
         }}
     ];
     const regression = {

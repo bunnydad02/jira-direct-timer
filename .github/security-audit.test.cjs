@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
-const {auditUserscript, auditWorkflows, scanSecrets} = require('./security-audit.cjs');
+const {auditUserscript, auditWorkflows, auditLockfile, scanSecrets} = require('./security-audit.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'jira-workspace-timer.user.js'), 'utf8');
 const mutate = (from, to) => {
@@ -45,20 +45,85 @@ test('dynamic HTML, code evaluation and foreign network targets are reported', (
 
 test('workflow actions must be pinned to a full commit SHA', () => {
     const sha = 'a'.repeat(40);
-    assert.deepEqual(auditWorkflows([['ci.yml', [
-        `      - uses: actions/checkout@${sha} # v4.4.0`,
+    const problems = auditWorkflows([['ci.yml', [
+        'permissions: {}',
+        `      - uses: actions/setup-node@${sha} # v4.4.0`,
         '      - uses: ./.github/actions/local',
         '      - uses: actions/setup-node@v4',
         `        uses: actions/cache@${sha.slice(1)}`
-    ].join('\n')]]), [
-        'ci.yml:3: action must be pinned to a full commit SHA: actions/setup-node@v4',
-        `ci.yml:4: action must be pinned to a full commit SHA: actions/cache@${sha.slice(1)}`
+    ].join('\n')]]);
+    assert.deepEqual(problems, [
+        'ci.yml:4: action must be pinned to a full commit SHA: actions/setup-node@v4',
+        `ci.yml:5: action must be pinned to a full commit SHA: actions/cache@${sha.slice(1)}`
     ]);
+});
+
+test('workflow hardening issues are reported', () => {
+    const checkout = `actions/checkout@${'b'.repeat(40)}`;
+    const report = lines => auditWorkflows([['ci.yml', lines.join('\n')]]).join('\n');
+    assert.equal(report([
+        'permissions:',
+        '  contents: read',
+        'jobs:',
+        '  test:',
+        '    steps:',
+        `      - uses: ${checkout}`,
+        '        with:',
+        '          persist-credentials: false',
+        '      - name: Named checkout',
+        `        uses: ${checkout}`,
+        '        with:',
+        '          fetch-depth: 0',
+        '          persist-credentials: false',
+        '      - run: echo "$TITLE"',
+        '        env:',
+        '          TITLE: ${{ github.sha }}'
+    ]), '');
+    assert.match(report(['on: push']), /top-level least-privilege permissions/);
+    assert.match(report(['permissions: {}', `      - uses: ${checkout}`, '      - run: npm test', '        with:', '          persist-credentials: false']),
+        /ci\.yml:2: actions\/checkout must set persist-credentials: false/);
+    assert.match(report(['permissions: {}', 'on:', '  pull_request_target:']), /ci\.yml:3: privileged trigger/);
+    assert.match(report(['permissions: {}', 'on: [push, workflow_run]']), /ci\.yml:2: privileged trigger/);
+    assert.match(report(['permissions: {}', 'on:', '  - workflow_run']), /ci\.yml:3: privileged trigger/);
+    assert.equal(report(['permissions: {}', '# never use pull_request_target here']), '');
+    assert.match(report(['permissions: {}', '      - run: echo "${{ github.event.pull_request.title }}"']), /ci\.yml:2: untrusted .*script injection/);
+    assert.match(report(['permissions: {}', '      - run: git switch ${{ github.head_ref }}']), /ci\.yml:2: untrusted/);
+});
+
+test('repository workflows and lockfile pass the audit', () => {
+    const workflowDir = path.join(__dirname, 'workflows');
+    const workflows = fs.readdirSync(workflowDir).map(name => [name, fs.readFileSync(path.join(workflowDir, name), 'utf8')]);
+    assert.ok(workflows.length > 0);
+    assert.deepEqual(auditWorkflows(workflows), []);
+    assert.deepEqual(auditLockfile(fs.readFileSync(path.join(__dirname, '..', 'package-lock.json'), 'utf8')), []);
+});
+
+test('lockfile entries must come from the npm registry with sha512 integrity', () => {
+    const lock = packages => JSON.stringify({lockfileVersion: 3, packages: {'': {name: 'app'}, ...packages}});
+    const integrity = `sha512-${'A'.repeat(86)}==`;
+    assert.deepEqual(auditLockfile(lock({
+        'node_modules/ok': {resolved: 'https://registry.npmjs.org/ok/-/ok-1.0.0.tgz', integrity},
+        'node_modules/linked': {link: true, resolved: '../linked'},
+        'node_modules/git': {resolved: 'git+ssh://git@github.com/evil/git.git#abc', integrity},
+        'node_modules/mirror': {resolved: 'https://registry.evil.example/mirror/-/mirror-1.0.0.tgz', integrity},
+        'node_modules/weak': {resolved: 'https://registry.npmjs.org/weak/-/weak-1.0.0.tgz', integrity: 'sha1-abc='},
+        'node_modules/bare': {}
+    })), [
+        'package-lock.json: node_modules/git must resolve from https://registry.npmjs.org/; found git+ssh://git@github.com/evil/git.git#abc',
+        'package-lock.json: node_modules/mirror must resolve from https://registry.npmjs.org/; found https://registry.evil.example/mirror/-/mirror-1.0.0.tgz',
+        'package-lock.json: node_modules/weak must pin a sha512 integrity hash',
+        'package-lock.json: node_modules/bare must resolve from https://registry.npmjs.org/; found (missing)',
+        'package-lock.json: node_modules/bare must pin a sha512 integrity hash'
+    ]);
+    assert.deepEqual(auditLockfile(JSON.stringify({lockfileVersion: 1, dependencies: {}})), ['package-lock.json must use lockfileVersion 2 or newer']);
 });
 
 test('obvious secrets are reported with their location', () => {
     const token = ['ghp', '_', 'a'.repeat(36)].join('');
     assert.deepEqual(scanSecrets([['notes.md', `ok\nurl https://user:${'p'.repeat(8)}@jira.example\n${token}`]]),
         ['notes.md:2: possible credentials in URL', 'notes.md:3: possible GitHub token']);
+    const jwtPart = 'eyJ' + 'x'.repeat(12);
+    assert.deepEqual(scanSecrets([['a.env', ['npm', '_', 'b'.repeat(36)].join('')], ['b.js', ['AI', 'za', 'c'.repeat(35)].join('')], ['c.txt', `${jwtPart}.${jwtPart}.${'s'.repeat(12)}`]]),
+        ['a.env:1: possible npm token', 'b.js:1: possible Google API key', 'c.txt:1: possible JSON Web Token']);
     assert.deepEqual(scanSecrets([['README.md', 'Nikdy nevkladej token do skriptu ani URL.']]), []);
 });

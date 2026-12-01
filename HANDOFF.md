@@ -210,23 +210,58 @@ from the Release.
 
 ### Security review before release
 
-- Every PR and push to `main` runs `node .github/security-audit.cjs` (also part
-  of `npm test`) and `npm audit --audit-level=high`. The audit fails on changed
-  privileged metadata (`@match`, `@grant`, update URLs, any `@connect`,
-  `@require`, `@resource`), `eval`/`new Function`/string timers, dynamic
-  `innerHTML`/`insertAdjacentHTML`, `fetch` outside `request()`, non-relative
-  `request()` paths, unexpected absolute URLs, workflow actions not pinned to
-  a full commit SHA, and obvious secrets in tracked files. Changing an allowed
-  value requires a deliberate, reviewed edit of the audit script.
-- GitHub secret scanning with push protection is enabled on the repository.
-  Dependabot (`.github/dependabot.yml`) proposes monthly updates of the pinned
-  actions and npm dev dependencies; keep the `# vX.Y.Z` comment in sync.
+- Every PR and push to `main`, plus a weekly scheduled run, executes the
+  `security` job in `.github/workflows/validate.yml`:
+  - `node .github/security-audit.cjs` (also part of `npm test`) fails on
+    changed privileged metadata (`@match`, `@grant`, update URLs, any
+    `@connect`, `@require`, `@resource`), `eval`/`new Function`/string timers,
+    dynamic `innerHTML`/`insertAdjacentHTML`, `fetch` outside `request()`,
+    non-relative `request()` paths, unexpected absolute URLs, workflow actions
+    not pinned to a full commit SHA, `actions/checkout` without
+    `persist-credentials: false`, missing top-level workflow `permissions`,
+    `pull_request_target`/`workflow_run` triggers, `github.event`/`head_ref`
+    expressions (script injection), lockfile entries not from
+    `registry.npmjs.org` or without a sha512 integrity hash, and obvious
+    secrets in tracked files. Changing an allowed value requires a deliberate,
+    reviewed edit of the audit script.
+  - gitleaks scans the full Git history (all refs, including removed files).
+  - zizmor audits workflows and Dependabot config, online (known-vulnerable
+    actions, impostor commits).
+  - `npm audit --audit-level=low` (any severity, dev dependencies included),
+    `npm audit signatures` (registry signatures/provenance) and OSV-Scanner on
+    `package-lock.json`. Dependencies are installed with `--ignore-scripts`.
+  - gitleaks, OSV-Scanner and zizmor are downloaded at pinned versions and
+    verified against SHA-256 hashes in the workflow. Dependabot does not bump
+    them: update version and hash together from the official release
+    checksums.
+- Pull requests also run Dependency Review as a step of the `security` job
+  (fails on newly introduced vulnerable dependencies of any severity). The
+  `codeql` job in the same workflow runs CodeQL `security-extended` for
+  JavaScript and GitHub Actions on PRs, `main` and weekly; alerts appear under
+  Security > Code scanning, and GitHub adds its own `CodeQL` result check.
+- `tests/scenarios.js` "Security: untrusted Jira and storage text renders as
+  inert text" injects HTML/script payloads via Jira summaries, project names,
+  picker results, Jira error bodies, stored timer state and favorites, and
+  fails if any markup or handler is created.
+- Repository settings: secret scanning with push protection, Dependabot alerts
+  and Dependabot security updates are enabled. Non-provider secret patterns
+  and validity checks are not available for this repository (they require a
+  GitHub Secret Protection license).
+- SonarQube Cloud is not configured. Optional setup (Free plan, owner's
+  account): sign in at sonarcloud.io with GitHub, install the SonarQube Cloud
+  GitHub App for this repository only, import it and keep Automatic Analysis
+  (no workflow or `SONAR_TOKEN` needed). Do not also add a CI-based Sonar scan
+  while Automatic Analysis is enabled.
+- Dependabot (`.github/dependabot.yml`) proposes monthly updates of the pinned
+  actions and npm dev dependencies after a 7-day cooldown; keep the
+  `# vX.Y.Z` comment in sync.
 - PRs raising `@version` complete the release checklist in
   `.github/pull_request_template.md` and include a security review of
   `git diff v<previous>..HEAD`. File findings as issues labelled `security`.
-- `main` is protected (required `test` check, strict, admins included, no force
-  push or deletion). Tampermonkey auto-updates from `main`, so anyone able to
-  merge there can run code in users' Jira sessions; keep merge rights minimal.
+- `main` is protected (required `test`, `security` and `codeql` checks,
+  strict, admins included, no force push or deletion). Tampermonkey
+  auto-updates from `main`, so anyone able to merge there can run code in
+  users' Jira sessions; keep merge rights minimal.
 
 ## History and repository safety
 
