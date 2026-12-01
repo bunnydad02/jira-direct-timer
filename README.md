@@ -145,9 +145,9 @@ marker recovery, legacy queues, locks, storage events and inert rendering of
 untrusted Jira/storage text. Tampermonkey, not the timer, checks for updates.
 
 CI runs Node and browser checks for pull requests and changes to `main`, and
-attaches a screenshot and Playwright trace on browser failures. A separate
-`security` job, Dependency Review on pull requests and CodeQL add secret
-scanning of the full Git history, vulnerability and workflow scans; see
+attaches a screenshot and Playwright trace on browser failures. Parallel
+`security` (including Dependency Review on pull requests) and `codeql` jobs add
+secret scanning of the full Git history, vulnerability and workflow scans; see
 HANDOFF.md, "Security review before release".
 
 ### State screenshots

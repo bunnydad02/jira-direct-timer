@@ -234,10 +234,11 @@ from the Release.
     verified against SHA-256 hashes in the workflow. Dependabot does not bump
     them: update version and hash together from the official release
     checksums.
-- Pull requests also run Dependency Review (fails on newly introduced
-  vulnerable dependencies of any severity). `.github/workflows/codeql.yml`
-  runs CodeQL `security-extended` for JavaScript and GitHub Actions on PRs,
-  `main` and weekly; alerts appear under Security > Code scanning.
+- Pull requests also run Dependency Review as a step of the `security` job
+  (fails on newly introduced vulnerable dependencies of any severity). The
+  `codeql` job in the same workflow runs CodeQL `security-extended` for
+  JavaScript and GitHub Actions on PRs, `main` and weekly; alerts appear under
+  Security > Code scanning, and GitHub adds its own `CodeQL` result check.
 - `tests/scenarios.js` "Security: untrusted Jira and storage text renders as
   inert text" injects HTML/script payloads via Jira summaries, project names,
   picker results, Jira error bodies, stored timer state and favorites, and
@@ -257,11 +258,10 @@ from the Release.
 - PRs raising `@version` complete the release checklist in
   `.github/pull_request_template.md` and include a security review of
   `git diff v<previous>..HEAD`. File findings as issues labelled `security`.
-- `main` is protected (required `test`, `security`, `dependency-review`,
-  `codeql (actions)` and `codeql (javascript-typescript)` checks, strict,
-  admins included, no force push or deletion). Tampermonkey auto-updates from
-  `main`, so anyone able to merge there can run code in users' Jira sessions;
-  keep merge rights minimal.
+- `main` is protected (required `test`, `security` and `codeql` checks,
+  strict, admins included, no force push or deletion). Tampermonkey
+  auto-updates from `main`, so anyone able to merge there can run code in
+  users' Jira sessions; keep merge rights minimal.
 
 ## History and repository safety
 
