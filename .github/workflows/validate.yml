@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    # Weekly re-scan catches newly published advisories even without code changes.
+    - cron: '17 5 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -15,15 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
       - run: node --check jira-workspace-timer.user.js
       - run: node jira-workspace-timer.test.cjs
       - run: node --test .github/release.test.cjs .github/security-audit.test.cjs
-      - run: node .github/security-audit.cjs
-      - run: npm ci
-      - run: npm audit --audit-level=high
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run screenshots
@@ -38,17 +41,81 @@ jobs:
           name: browser-test-results
           path: test-results/
 
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history so secret scanning also covers removed files and old commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+      - name: Userscript, workflow and lockfile policy audit
+        run: node .github/security-audit.cjs
+      - name: Install pinned security scanners (SHA-256 verified)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          OSV_SCANNER_VERSION: 2.7.1
+          OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/security-bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict -
+          tar -xzf gitleaks.tar.gz -C "$bin" gitleaks
+          curl -fsSLo "$bin/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $bin/osv-scanner" | sha256sum --check --strict -
+          curl -fsSLo zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  zizmor.tar.gz" | sha256sum --check --strict -
+          tar -xzf zizmor.tar.gz -C "$bin" zizmor
+          chmod +x "$bin/gitleaks" "$bin/osv-scanner" "$bin/zizmor"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Secret scan of the full Git history (gitleaks)
+        run: gitleaks git --redact --no-banner --verbose --log-opts="--all" .
+      - name: Workflow security analysis (zizmor)
+        env:
+          # Enables online audits: known-vulnerable actions and impostor commits.
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --format=github .github
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Known vulnerabilities in all dependencies, any severity (npm audit)
+        run: npm audit --audit-level=low
+      - name: Registry signatures and provenance of installed packages
+        run: npm audit signatures
+      - name: Known vulnerabilities from the OSV database (osv-scanner)
+        run: osv-scanner scan source --lockfile package-lock.json
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          comment-summary-in-pr: never
+
   release:
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, security]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     concurrency:
       group: userscript-release
       cancel-in-progress: false
     permissions:
-      contents: write
+      contents: write # create the release tag and GitHub Release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |

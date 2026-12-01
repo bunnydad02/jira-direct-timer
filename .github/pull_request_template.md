@@ -12,6 +12,7 @@
 ## Validation
 
 - [ ] `npm test` passes locally (syntax, Node regressions, release checks, security audit, Chromium, screenshots)
+- [ ] CI `security`, `dependency-review` and CodeQL checks pass (secret scan of full history, npm audit/signatures, OSV-Scanner, zizmor)
 - [ ] Updated or new `docs/screenshots/*.png` are committed; new UI states are added to `tests/screenshots.visual.cjs`
 
 ## Release security checklist

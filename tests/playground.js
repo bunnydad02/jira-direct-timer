@@ -31,11 +31,11 @@
         $('#requests').textContent = model.requests.map(value => `${value.method} ${value.path}`).join('\n') || '(none)';
     }
     function navigate(issue) {
-        if (issue && !Object.hasOwn(titles, issue)) throw new Error(`Unknown fixture: ${issue}`);
+        if (issue && !Object.hasOwn(model.titles, issue)) throw new Error(`Unknown fixture: ${issue}`);
         model.location.pathname = issue ? `/browse/${issue}` : '/dashboard';
         model.location.search = '';
         $('meta[name="ajs-issue-key"]').content = issue;
-        $('#summary-val').textContent = titles[issue] || 'Overview without an open issue';
+        $('#summary-val').textContent = model.titles[issue] || 'Overview without an open issue';
         $('#issue').value = issue;
         render?.();
     }
@@ -82,7 +82,7 @@
             const createIssue = (path === '/rest/api/2/issue' || createForm) && method === 'POST';
             const picker = path.startsWith('/rest/api/2/issue/picker?') && method === 'GET';
             const fixture = /^\/rest\/api\/2\/issue\/([A-Z][A-Z0-9_]*-\d+)(\?fields=summary|\?fields=project|\?fields=subtasks|\/worklog\?.+)$/.exec(path);
-            const match = fixture && (Object.hasOwn(titles, fixture[1]) || fixture[2] === '?fields=project') ? fixture : null;
+            const match = fixture && (Object.hasOwn(current.titles, fixture[1]) || fixture[2] === '?fields=project') ? fixture : null;
             if ((!match && !myself && !createIssue && !picker) || !['GET', 'POST'].includes(method)) throw new Error(`Blocked unexpected mock API request: ${method} ${path}`);
             current.requests.push({method, path});
             current.active++;
@@ -95,8 +95,12 @@
                 }
                 if (picker) {
                     if (current.pickerError) throw new Error('Simulated search error');
+                    if (current.pickerHttpError) {
+                        const text = JSON.stringify(current.pickerHttpError);
+                        return {ok: false, status: 400, headers: new Headers({'content-type': 'application/json'}), text: async () => text};
+                    }
                     const query = new URLSearchParams(path.split('?')[1]).get('query').toLowerCase();
-                    const issues = Object.entries(titles).filter(([key, title]) => `${key} ${title}`.toLowerCase().includes(query))
+                    const issues = Object.entries(current.titles).filter(([key, title]) => `${key} ${title}`.toLowerCase().includes(query))
                         .map(([key, title]) => ({key, summaryText: title, summary: title}));
                     return {ok: true, json: async () => ({sections: [{id: 'cs', issues}]})};
                 }
@@ -107,11 +111,11 @@
                 const issue = match[1];
                 if (match[2] === '?fields=project') {
                     if (current.projectError) throw new Error('Simulated project error');
-                    return {ok: true, json: async () => ({fields: {project: {name: projects[issue.split('-')[0]] || issue.split('-')[0]}}})};
+                    return {ok: true, json: async () => ({fields: {project: {name: current.projects[issue.split('-')[0]] || issue.split('-')[0]}}})};
                 }
                 if (match[2] === '?fields=summary') {
                     if (method !== 'GET') throw new Error('Summary fixture is read-only');
-                    return {ok: true, json: async () => ({fields: {summary: titles[issue]}})};
+                    return {ok: true, json: async () => ({fields: {summary: current.titles[issue]}})};
                 }
                 if (match[2] === '?fields=subtasks') {
                     if (method !== 'GET') throw new Error('Subtasks fixture is read-only');
@@ -173,7 +177,8 @@
             autoSettingsRaw: options.autoSettings ? JSON.stringify(options.autoSettings) : null,
             autoQueueRaw: options.autoQueue ? JSON.stringify(options.autoQueue) : null,
             favoritesRaw: typeof options.favorites === 'string' ? options.favorites : options.favorites ? JSON.stringify(options.favorites) : null,
-            pickerError: options.pickerError || false,
+            titles: {...titles, ...options.titles}, projects: {...projects, ...options.projects},
+            pickerError: options.pickerError || false, pickerHttpError: null,
             projectError: options.projectError || false,
             logs: clone(options.logs || []).map(log => ({author: clone(user), ...log})), requests: [], posts: [], offset: 0, active: 0,
             latency: options.latency ?? 30, failure: 'none', lock: options.lock || 'available',
@@ -204,6 +209,7 @@
         advance(ms) { model.offset += ms; render(); },
         failure(value) { model.failure = value; $('#failure').value = value; },
         projectFailure(value) { model.projectError = value; },
+        pickerHttpError(body) { model.pickerHttpError = body; },
         async reload() { mount(); await idle(); },
         async createIssue(subtask = false) {
             await timerWindow.fetch(subtask ? '/secure/QuickCreateIssue.jspa' : '/rest/api/2/issue',

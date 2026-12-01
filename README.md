@@ -141,11 +141,14 @@ For browser tests only use `npm run test:browser`; they start their own server
 and require port 4173 to be free. Scenarios are shared with the playground and
 cover layout, text, links, version, clock, switching, work logs, rounding,
 manual entries, toasts, reload, slow API, double clicks, totals, errors,
-marker recovery, legacy queues, locks and storage events. Tampermonkey, not the
-timer, checks for updates.
+marker recovery, legacy queues, locks, storage events and inert rendering of
+untrusted Jira/storage text. Tampermonkey, not the timer, checks for updates.
 
 CI runs Node and browser checks for pull requests and changes to `main`, and
-attaches a screenshot and Playwright trace on browser failures.
+attaches a screenshot and Playwright trace on browser failures. A separate
+`security` job, Dependency Review on pull requests and CodeQL add secret
+scanning of the full Git history, vulnerability and workflow scans; see
+HANDOFF.md, "Security review before release".
 
 ### State screenshots
 

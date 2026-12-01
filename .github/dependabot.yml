@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Let freshly published (possibly compromised) releases age before adopting them.
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ['*']
@@ -11,3 +14,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

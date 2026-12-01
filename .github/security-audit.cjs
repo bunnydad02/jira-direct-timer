@@ -37,8 +37,12 @@ const SECRET_PATTERNS = [
     [/\bxox[abposr]-[A-Za-z0-9-]{10,}\b/, 'Slack token'],
     [/\bATATT3[A-Za-z0-9_=-]{20,}\b/, 'Atlassian API token'],
     [/\bBearer\s+[A-Za-z0-9._~+/-]{24,}=*/, 'bearer credential'],
-    [/https?:\/\/[^\s/:@'"`]+:[^\s/@'"`]+@/, 'credentials in URL']
+    [/https?:\/\/[^\s/:@'"`]+:[^\s/@'"`]+@/, 'credentials in URL'],
+    [/\bnpm_[A-Za-z0-9]{36}\b/, 'npm token'],
+    [/\bAIza[0-9A-Za-z_-]{35}\b/, 'Google API key'],
+    [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, 'JSON Web Token']
 ];
+const NPM_REGISTRY = 'https://registry.npmjs.org/';
 
 function metadataOf(source) {
     const match = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m.exec(source);
@@ -102,15 +106,57 @@ function scanSecrets(files) {
     return problems;
 }
 
+const indentOf = line => line.length - line.trimStart().length;
+
+function stepBlock(lines, index, column) {
+    const block = [];
+    for (let next = index + 1; next < lines.length; next++) {
+        if (lines[next].trim() && indentOf(lines[next]) < column) break;
+        block.push(lines[next]);
+    }
+    return block;
+}
+
 function auditWorkflows(files) {
     const problems = [];
     for (const [name, text] of files) {
-        text.split(/\r?\n/).forEach((line, index) => {
-            const use = /^\s*(?:-\s+)?uses:\s*([^\s#]+)/.exec(line);
-            if (use && !use[1].startsWith('./') && !/@[0-9a-f]{40}$/.test(use[1])) {
-                problems.push(`${name}:${index + 1}: action must be pinned to a full commit SHA: ${use[1]}`);
+        const lines = text.split(/\r?\n/);
+        if (!lines.some(line => /^permissions:/.test(line))) {
+            problems.push(`${name}: workflow must declare top-level least-privilege permissions`);
+        }
+        lines.forEach((line, index) => {
+            const where = `${name}:${index + 1}`;
+            const use = /^(\s*(?:-\s+)?)uses:\s*([^\s#]+)/.exec(line);
+            if (use && !use[2].startsWith('./') && !/@[0-9a-f]{40}$/.test(use[2])) {
+                problems.push(`${where}: action must be pinned to a full commit SHA: ${use[2]}`);
+            }
+            if (use && use[2].startsWith('actions/checkout@')
+                && !stepBlock(lines, index, use[1].length).some(next => /^\s*persist-credentials:\s*false\s*$/.test(next))) {
+                problems.push(`${where}: actions/checkout must set persist-credentials: false`);
+            }
+            if (!/^\s*#/.test(line) && /\b(?:pull_request_target|workflow_run)\b/.test(line)) {
+                problems.push(`${where}: privileged trigger that may run untrusted code is not allowed`);
+            }
+            if (/\$\{\{[^}]*\bgithub\.(?:event\.|head_ref\b)/.test(line)) {
+                problems.push(`${where}: untrusted github.event/head_ref expression may allow script injection; pass it via env`);
             }
         });
+    }
+    return problems;
+}
+
+function auditLockfile(text) {
+    const problems = [];
+    const lock = JSON.parse(text);
+    if (!(lock.lockfileVersion >= 2) || !lock.packages) return ['package-lock.json must use lockfileVersion 2 or newer'];
+    for (const [name, entry] of Object.entries(lock.packages)) {
+        if (!name || entry.link) continue;
+        if (typeof entry.resolved !== 'string' || !entry.resolved.startsWith(NPM_REGISTRY)) {
+            problems.push(`package-lock.json: ${name} must resolve from ${NPM_REGISTRY}; found ${entry.resolved || '(missing)'}`);
+        }
+        if (!/^sha512-[A-Za-z0-9+/]+=*$/.test(entry.integrity || '')) {
+            problems.push(`package-lock.json: ${name} must pin a sha512 integrity hash`);
+        }
     }
     return problems;
 }
@@ -127,13 +173,14 @@ if (require.main === module) {
     const source = fs.readFileSync(path.join(root, 'jira-workspace-timer.user.js'), 'utf8');
     const files = trackedTextFiles();
     const workflows = files.filter(([name]) => /^\.github\/workflows\/.+\.ya?ml$/.test(name));
-    const problems = [...auditUserscript(source), ...auditWorkflows(workflows), ...scanSecrets(files)];
+    const lockfile = fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8');
+    const problems = [...auditUserscript(source), ...auditWorkflows(workflows), ...auditLockfile(lockfile), ...scanSecrets(files)];
     if (problems.length) {
         console.error(`Security audit failed:\n- ${problems.join('\n- ')}`);
         process.exitCode = 1;
     } else {
-        console.log('PASS: security audit (userscript metadata, dangerous constructs, network targets, pinned actions, secrets)');
+        console.log('PASS: security audit (userscript metadata, dangerous constructs, network targets, workflow hardening, lockfile integrity, secrets)');
     }
 }
 
-module.exports = {auditUserscript, auditWorkflows, scanSecrets};
+module.exports = {auditUserscript, auditWorkflows, auditLockfile, scanSecrets};
