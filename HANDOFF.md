@@ -243,8 +243,9 @@ from the Release.
   inert text" injects HTML/script payloads via Jira summaries, project names,
   picker results, Jira error bodies, stored timer state and favorites, and
   fails if any markup or handler is created.
-- Repository settings: secret scanning with push protection, Dependabot alerts
-  and Dependabot security updates are enabled. Non-provider secret patterns
+- Repository settings: private vulnerability reporting is enabled (see
+  `SECURITY.md`), as are secret scanning with push protection, Dependabot
+  alerts and Dependabot security updates. Non-provider secret patterns
   and validity checks are not available for this repository (they require a
   GitHub Secret Protection license).
 - SonarQube Cloud has not been verified for this repository. For optional
