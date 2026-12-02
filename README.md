@@ -90,6 +90,9 @@ An uncertain POST is not automatically repeated. Use Save / Verify; if Jira
 cannot find the marker, inspect the Jira Work log manually before sending the
 same time again.
 
+For security issues, use GitHub's private vulnerability reporting as described
+in [SECURITY.md](./SECURITY.md).
+
 See [jira-workspace-help.txt](./jira-workspace-help.txt) and
 [HANDOFF.md](./HANDOFF.md) for detailed guidance and maintenance invariants.
 

@@ -243,15 +243,44 @@ from the Release.
   inert text" injects HTML/script payloads via Jira summaries, project names,
   picker results, Jira error bodies, stored timer state and favorites, and
   fails if any markup or handler is created.
-- Repository settings: secret scanning with push protection, Dependabot alerts
-  and Dependabot security updates are enabled. Non-provider secret patterns
+- Repository settings: private vulnerability reporting is enabled (see
+  `SECURITY.md`), as are secret scanning with push protection, Dependabot
+  alerts and Dependabot security updates. Non-provider secret patterns
   and validity checks are not available for this repository (they require a
   GitHub Secret Protection license).
-- SonarQube Cloud is not configured. Optional setup (Free plan, owner's
-  account): sign in at sonarcloud.io with GitHub, install the SonarQube Cloud
-  GitHub App for this repository only, import it and keep Automatic Analysis
-  (no workflow or `SONAR_TOKEN` needed). Do not also add a CI-based Sonar scan
-  while Automatic Analysis is enabled.
+- SonarQube Cloud has not been verified for this repository. For optional
+  setup, the GitHub account owner or an authorized administrator should:
+  1. Review the data and permissions requested by the
+     [SonarQube Cloud GitHub App](https://github.com/apps/sonarcloud) before
+     granting it access to this repository only. Automatic analysis lets Sonar
+     read the repository, so do not import sensitive code or credentials.
+  2. [Sign in with GitHub](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github),
+     import the GitHub account into a SonarQube Cloud organization, and import
+     this repository as a project. The administrator needs permission to
+     install the app and create the project.
+  3. Choose the [Free plan or, if eligible, the OSS plan](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans).
+     OSS supports public projects only and offers branch and PR analysis;
+     Free supports PRs targeting the main branch. The repository is public,
+     but public visibility alone does not establish OSS eligibility.
+  4. In the project's **Administration > Analysis Method**, check eligibility
+     and enable Automatic Analysis. Confirm a completed main-branch analysis
+     and the Sonar check on a PR, including a fork PR when available, before
+     treating the integration as working. The existing CodeQL and security
+     jobs remain in place.
+  5. Only after the check has actually appeared and behaved as expected,
+     optionally make `SonarCloud Code Analysis` required in the `main` branch
+     protection settings. Keep the existing required checks.
+
+  [Automatic Analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis)
+  runs outside GitHub Actions, supports GitHub fork PRs, and requires no
+  `SONAR_TOKEN`, but does not import coverage or analyze non-PR branches.
+  Do not add a CI-based Sonar scan while Automatic Analysis is enabled: the
+  two conflict. If coverage or branch analysis is later needed, turn it off
+  first and follow the [CI and fork PR guidance](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/github-actions-for-sonarcloud).
+  GitHub does not expose secrets or grant `id-token: write` to fork PRs; do
+  not use `pull_request_target` or `workflow_run` to work around that policy.
+  Never put tokens in chat or tracked files; CI tokens, if needed, belong in
+  GitHub Actions secrets.
 - Dependabot (`.github/dependabot.yml`) proposes monthly updates of the pinned
   actions and npm dev dependencies after a 7-day cooldown; keep the
   `# vX.Y.Z` comment in sync.
