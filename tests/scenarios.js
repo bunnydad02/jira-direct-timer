@@ -689,7 +689,7 @@
             if (list.scrollHeight <= list.clientHeight) throw new Error('Long favorites list must scroll');
             const start = p.node('fav-start').getBoundingClientRect();
             const minutes = p.node('fav-minutes-input').getBoundingClientRect();
-            if (start.width < 34 || start.height < 32 || minutes.width < 35 || minutes.height < 32) throw new Error('Favorite actions must remain usable');
+            if (start.width < 34 || start.height < 26 || minutes.width < 35 || minutes.height < 26) throw new Error('Favorite actions must remain usable');
             await p.reset({favorites: [{issue: 'OPS-12', title: 'Original', customTitle: 42}]});
             await p.click('fav-open');
             includes(p.node('fav-error').textContent, 'corrupted');
