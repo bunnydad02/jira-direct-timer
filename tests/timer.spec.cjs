@@ -151,6 +151,9 @@ test('Favorite cards use two columns and collapse responsively', async ({page}) 
     await expect(cards.nth(0).locator('[data-fav-minutes-input]')).toHaveAttribute('placeholder', '+min');
     expect(await cards.nth(0).locator('[data-fav-minutes-input]').evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(44);
     await expect(page.locator('[data-fav-quick]')).toHaveCount(0);
+    const actionHeights = await cards.nth(0).locator('[data-fav-minutes-input], [data-fav-minutes-save], [data-fav-start], [data-fav-menu-toggle]').evaluateAll(elements =>
+        elements.map(element => element.getBoundingClientRect().height));
+    expect(actionHeights.every(height => height === 26)).toBe(true);
     await page.setViewportSize({width: 320, height: 900});
     first = await cards.nth(0).boundingBox();
     second = await cards.nth(1).boundingBox();

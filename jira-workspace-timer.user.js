@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.20.3
+// @version      1.20.4
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -19,7 +19,7 @@
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.20.3';
+    const VERSION = '1.20.4';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
@@ -52,13 +52,13 @@
         #jira-direct-timer [data-fav-dot] {margin-right:3px;color:#20559a}
         #jira-direct-timer [data-fav-summary] {display:block;overflow:hidden;color:#253249;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
         #jira-direct-timer [data-fav-minutes] {display:flex;min-width:0;gap:3px}
-        #jira-direct-timer [data-fav-minutes-input] {flex:0 1 44px;width:44px;height:32px;padding:0 3px;text-align:center;font-size:10px;-moz-appearance:textfield}
+        #jira-direct-timer [data-fav-minutes-input] {flex:0 1 44px;width:44px;height:26px;padding:0 3px;text-align:center;font-size:10px;-moz-appearance:textfield}
         #jira-direct-timer [data-fav-minutes-input]::-webkit-inner-spin-button,#jira-direct-timer [data-fav-minutes-input]::-webkit-outer-spin-button {margin:0;-webkit-appearance:none}
-        #jira-direct-timer [data-fav-minutes-save] {width:24px;min-width:24px;height:32px;padding:0;font-size:13px}
-        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {width:34px;min-width:34px;height:32px;padding:0;font-size:15px;line-height:1;color:#fff}
+        #jira-direct-timer [data-fav-minutes-save] {width:24px;min-width:24px;height:26px;padding:0;font-size:13px}
+        #jira-direct-timer [data-fav-start],#jira-direct-timer [data-fav-stop] {width:34px;min-width:34px;height:26px;padding:0;font-size:15px;line-height:1;color:#fff}
         #jira-direct-timer [data-fav-start] {background:#176538;border-color:#176538}
         #jira-direct-timer [data-fav-stop] {background:#a73434;border-color:#a73434}
-        #jira-direct-timer [data-fav-menu-toggle] {width:24px;min-width:24px;height:32px;padding:0;font-size:17px;line-height:1}
+        #jira-direct-timer [data-fav-menu-toggle] {width:24px;min-width:24px;height:26px;padding:0;font-size:17px;line-height:1}
         #jira-direct-timer [data-fav-menu] {grid-column:1/-1;display:grid;gap:4px;padding:6px;border:1px solid #b9c4d2;border-radius:6px;background:#fff}
         #jira-direct-timer [data-fav-menu] button {text-align:left;min-height:36px}
         #jira-direct-timer [data-fav-name-editor] {grid-column:1/-1;display:grid;gap:7px;margin:2px 0 6px;padding:8px;border:1px solid #dfe3e8;border-radius:7px;background:#fff}
