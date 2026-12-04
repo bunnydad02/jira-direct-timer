@@ -770,12 +770,12 @@
             });
             await p.idle();
             equal(p.sharedPreference(), null, 'do not upload unowned local data automatically');
-            await p.click('fav-open');
             equal(p.node('sync-setup').hidden, false);
-            equal(p.node('fav-error').textContent, '', 'the explicit account choice is not presented as a sync failure');
+            equal(!!p.node('sync-setup').closest('[data-favorites]'), false,
+                'show the sync choice as a floating dialog, not inside Favorites');
+            equal(p.node('favorites').hidden, true);
             equal(p.node('error').textContent, '');
-            p.node('sync-upload').click();
-            await p.idle();
+            await p.click('sync-upload');
             const shared = p.sharedPreference();
             equal(JSON.parse(shared), {favorites: ['DEMO-102'], auto: [true, 15]});
             equal(p.syncOwner(), 'demo-user');
@@ -798,8 +798,8 @@
             equal(p.favorites(), [{issue: 'OPS-12', title: 'Account A favorite'}]);
             equal(p.requests().some(value => value.path.includes('/mypreferences?')), false,
                 'do not read or write preferences when the bound Jira account changed');
-            await p.click('fav-open');
             equal(p.node('sync-setup').hidden, false);
+            equal(p.node('favorites').hidden, true);
             includes(p.node('sync-setup-message').textContent, 'different Jira account');
         }},
         {title: 'Cross-device sync: account changes apply only after explicit download', async run(p) {
@@ -812,12 +812,23 @@
             await p.idle();
             equal(p.favorites(), [{issue: 'OPS-12', title: 'Account A favorite'}],
                 'keep the prior account data until the user chooses');
-            await p.click('fav-open');
-            p.node('sync-download').click();
-            await p.idle();
+            equal(p.node('sync-setup').hidden, false);
+            await p.click('sync-download');
             equal(p.favorites(), [{issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]);
             equal(p.settings(), {enabled: false, minutes: 30});
             equal(p.syncOwner(), 'account-b');
+        }},
+        {title: 'Cross-device sync: defer the choice without blocking the timer', async run(p) {
+            await p.reset({favorites: [{issue: 'OPS-12', title: 'Local favorite'}], syncOwner: null});
+            equal(p.node('sync-setup').hidden, false);
+            await p.click('sync-later');
+            equal(p.node('sync-setup').hidden, true);
+            equal(p.sharedPreference(), null);
+            equal(p.syncOwner(), null);
+            await p.click('start');
+            equal(p.state().phase, 'running');
+            await p.click('fav-open');
+            equal(p.node('sync-setup').hidden, false, 'the Favorites chip reopens the deferred choice');
         }},
         {title: 'Cross-device sync: an account switch in an open page blocks automatic uploads', async run(p) {
             await p.reset({favorites: [{issue: 'OPS-12', title: 'Account A favorite'}]});

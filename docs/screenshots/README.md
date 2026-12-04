@@ -56,6 +56,6 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 | State | Screenshot |
 | --- | --- |
 | Lock held by another tab (`lock-busy`) | ![Lock held by another tab](./lock-busy.png) |
-| Cross-device sync: confirm which Jira account receives existing local preferences (`sync-setup`) | ![Cross-device sync: confirm which Jira account receives existing local preferences](./sync-setup.png) |
+| Cross-device sync: floating account-choice dialog over the timer (`sync-setup`) | ![Cross-device sync: floating account-choice dialog over the timer](./sync-setup.png) |
 | Cross-device sync: local data remains available when Jira is unavailable (`sync-error`) | ![Cross-device sync: local data remains available when Jira is unavailable](./sync-error.png) |
 | Corrupted saved state (`corrupted-state`) | ![Corrupted saved state](./corrupted-state.png) |

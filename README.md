@@ -87,11 +87,12 @@ or saving is unfinished.
 Favorites and AUTO settings also sync through the signed-in Jira account's
 personal preferences. Use the same Jira account and open or refresh Jira on
 another device to load them. If this browser already has local favorites or
-AUTO settings that have not been linked to the signed-in Jira account, open
-Favorites and explicitly choose whether to upload this device's data or
-download the account's data. The same choice appears if you switch Jira
-accounts, including while a Jira tab remains open, so local preferences are
-never silently transferred to another user.
+AUTO settings that have not been linked to the signed-in Jira account, a
+floating dialog asks whether to upload this device's data or download the
+account's data. Choose “Not now” to continue using the timer locally; click
+the Favorites chip to reopen the choice later. The same dialog appears if you
+switch Jira accounts, including while a Jira tab remains open, so local
+preferences are never silently transferred to another user.
 Only favorite issue keys and AUTO enabled/minutes are shared; custom favorite
 names and emoji, the active timer and pending work logs remain local to each
 browser. Favorite titles are loaded from Jira when needed. The compact Jira

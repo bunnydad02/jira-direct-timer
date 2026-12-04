@@ -125,7 +125,9 @@ for compatibility with installed copies and saved timer state.
   the signed-in Jira user using a stable key/accountId/name. A valid remote
   preference hydrates an empty device. Existing unbound local data or a
   different account binding must never be automatically uploaded or replaced:
-  prompt the user to explicitly upload this device or download from Jira.
+  show a floating choice dialog to explicitly upload this device or download
+  from Jira. “Not now” dismisses the dialog without syncing; the Favorites
+  chip reopens it.
   Recheck the signed-in identity before automatic preference writes, and pause
   for an explicit choice if the account changes while a tab remains open.
   Upload must validate any existing remote value before replacing it. Read,

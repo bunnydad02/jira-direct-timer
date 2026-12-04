@@ -30,6 +30,7 @@
         #timer-sidebar {display:none!important}
         #jira-direct-timer {position:fixed;left:20px;bottom:20px;z-index:10000;width:240px;max-width:calc(100vw - 40px);box-sizing:border-box;padding:14px;border:1px solid #e4b9b9;border-radius:12px;background:#fff2f2;color:#253249;box-shadow:0 6px 24px #172b4d24;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
         #jira-direct-timer[data-favorites-open="true"] {width:390px}
+        #jira-direct-timer[data-sync-choice="true"] {width:390px}
         #jira-direct-timer[data-running="true"] {background:#effaf2;border-color:#a6d8b4}
         #jira-direct-timer[data-other="true"] {background:#edf4ff;border-color:#9abce8}
         #jira-direct-timer strong {display:block;font-size:12px;font-weight:600;color:#526078;margin-bottom:10px}
@@ -46,9 +47,14 @@
         #jira-direct-timer [data-fav-header] {display:flex;align-items:center;gap:4px;min-height:18px;margin-bottom:2px}
         #jira-direct-timer [data-fav-heading] {flex:1;color:#526078;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
         #jira-direct-timer [data-fav-header] button {display:inline-flex;flex-shrink:0;width:18px;height:18px;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:#526078;font-size:14px;font-weight:400;line-height:1}
-        #jira-direct-timer [data-sync-setup] {margin:4px 0 7px;padding:7px;border:1px solid #dfe3e8;border-radius:6px;background:#fff;font-size:10px}
-        #jira-direct-timer [data-sync-actions] {display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-        #jira-direct-timer [data-sync-actions] button {min-height:28px;padding:4px;font-size:10px}
+        #jira-direct-timer [data-sync-setup] {position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;box-sizing:border-box;border-radius:12px;background:#172b4d66}
+        #jira-direct-timer [data-sync-dialog] {display:grid;gap:10px;width:min(340px,100%);padding:16px;box-sizing:border-box;border:1px solid #b9c4d2;border-radius:10px;background:#fff;box-shadow:0 12px 32px #172b4d44;font-size:12px;line-height:1.45}
+        #jira-direct-timer [data-sync-title] {margin:0;color:#253249;font-size:14px}
+        #jira-direct-timer [data-sync-setup-message] {overflow-wrap:anywhere}
+        #jira-direct-timer [data-sync-actions] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        #jira-direct-timer [data-sync-actions] button {min-height:40px;padding:7px;font-size:11px}
+        #jira-direct-timer [data-sync-upload] {border-color:#176538;background:#176538;color:#fff}
+        #jira-direct-timer [data-sync-later] {min-height:32px;padding:4px;border:0;background:transparent;color:#526078}
         #jira-direct-timer [data-fav-list] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;max-height:45vh;overflow-y:auto}
         #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px 24px;align-items:center;gap:4px;padding:7px;border:1px solid #172b4d20;border-radius:7px;background:#ffffff80;transition:background-color .6s ease}
         #jira-direct-timer [data-fav-row][data-fresh] {background:#e3f4e8}
@@ -164,7 +170,7 @@
         }
     `;
     document.body.appendChild(styles);
-    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-sync-setup hidden role="status"><div data-sync-setup-message></div><div data-sync-actions><button data-sync-upload></button><button data-sync-download></button></div></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div>';
+    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div><div data-sync-setup hidden><div data-sync-dialog role="dialog" aria-labelledby="jira-direct-timer-sync-title" aria-describedby="jira-direct-timer-sync-message"><strong data-sync-title id="jira-direct-timer-sync-title">Choose how to sync</strong><div data-sync-setup-message id="jira-direct-timer-sync-message"></div><div data-sync-actions><button data-sync-upload></button><button data-sync-download></button></div><button data-sync-later>Not now</button></div></div>';
     const versionLink = panel.querySelector('[data-version]');
     versionLink.textContent = `v${VERSION}`;
     versionLink.setAttribute('href', 'https://github.com/bunnydad02/jira-direct-timer');
@@ -226,6 +232,7 @@
     const syncSetupMessage = panel.querySelector('[data-sync-setup-message]');
     const syncUpload = panel.querySelector('[data-sync-upload]');
     const syncDownload = panel.querySelector('[data-sync-download]');
+    const syncLater = panel.querySelector('[data-sync-later]');
     const favOpen = panel.querySelector('[data-fav-open]');
     const favCount = panel.querySelector('[data-fav-count]');
     const favAdd = panel.querySelector('[data-fav-add]');
@@ -279,6 +286,7 @@
     let syncMessage = '';
     let syncQueue = Promise.resolve();
     let syncNeedsChoice = false;
+    let syncChoiceDismissed = false;
     let syncManualBusy = false;
     let busy = false;
     let actionDisplay = null;
@@ -720,11 +728,13 @@
     function showSyncChoice(accountId) {
         const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
         syncNeedsChoice = true;
+        syncChoiceDismissed = false;
         syncMessage = localOwner && localOwner !== accountId ?
-            'This browser is linked to a different Jira account. Choose Upload or Download in Favorites.' :
-            'Local preferences are not linked to this Jira account. Choose Upload or Download in Favorites.';
+            'This browser is linked to a different Jira account. Choose Upload or Download below.' :
+            'Local preferences are not linked to this Jira account. Choose Upload or Download below.';
         notice = '';
         render();
+        syncUpload.focus();
     }
     async function verifySyncAccount(expectedAccountId, allowUnbound = false) {
         const accountId = syncIdentity(await currentUser(' Cross-device sync paused.'));
@@ -865,6 +875,7 @@
             syncDirtyFavorites = false;
             syncDirtyAuto = false;
             syncNeedsChoice = false;
+            syncChoiceDismissed = false;
             syncMessage = '';
             notice = '';
         } catch (errorValue) {
@@ -872,6 +883,7 @@
         } finally {
             syncManualBusy = false;
             render();
+            if (!syncNeedsChoice) (favoritesOpen ? favClose : favOpen).focus();
         }
     }
     function reportSyncError(errorValue) {
@@ -1382,10 +1394,13 @@
         updateAttr(favOpen, 'title', storageError ? 'Favorites list is corrupted' : syncMessage || 'Favorite issues');
         updateAttr(favOpen, 'aria-expanded', String(favoritesOpen));
         update(favoritesSection, 'hidden', !favoritesOpen);
-        update(syncSetup, 'hidden', !syncNeedsChoice);
-        update(syncSetupMessage, 'textContent', syncNeedsChoice ? syncMessage : '');
+        const syncChoiceVisible = syncNeedsChoice && !syncChoiceDismissed;
+        update(panel.dataset, 'syncChoice', String(syncChoiceVisible));
+        update(syncSetup, 'hidden', !syncChoiceVisible);
+        update(syncSetupMessage, 'textContent', syncChoiceVisible ? syncMessage : '');
         update(syncUpload, 'disabled', syncManualBusy);
         update(syncDownload, 'disabled', syncManualBusy);
+        update(syncLater, 'disabled', syncManualBusy);
         update(favAdd, 'hidden', favSearchOpen);
         update(favAdd, 'disabled', !!storageError || favoritesClosing);
         const full = !storageError && list.length >= FAVORITES_LIMIT;
@@ -1477,9 +1492,23 @@
         favResults.replaceChildren(...results);
         favResults.hidden = !favSearchOpen || favSearchState === 'idle';
     }
-    favOpen.onclick = openFavorites;
+    favOpen.onclick = () => {
+        if (syncNeedsChoice && syncChoiceDismissed) {
+            syncChoiceDismissed = false;
+            render();
+            syncUpload.focus();
+            return;
+        }
+        openFavorites();
+    };
     syncUpload.onclick = () => { void resolveSyncSetup('upload'); };
     syncDownload.onclick = () => { void resolveSyncSetup('download'); };
+    syncLater.onclick = () => {
+        if (syncManualBusy) return;
+        syncChoiceDismissed = true;
+        render();
+        (favoritesOpen ? favClose : favOpen).focus();
+    };
     favClose.onclick = () => {
         if (favoritesClosing) return;
         closeFavorites(false);
