@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.20.4
+// @version      1.21.0
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -17,9 +17,12 @@
     const AUTO_SETTINGS_KEY = 'jira-direct-timer-auto-settings-v1';
     const AUTO_QUEUE_KEY = 'jira-direct-timer-auto-queue-v1';
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
+    const SHARED_PREFERENCE_KEY = 'jira-direct-timer-sync-v1';
+    const SYNC_OWNER_KEY = 'jira-direct-timer-sync-owner-v1';
+    const SHARED_PREFERENCE_LIMIT = 255;
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.20.4';
+    const VERSION = '1.21.0';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
@@ -43,6 +46,9 @@
         #jira-direct-timer [data-fav-header] {display:flex;align-items:center;gap:4px;min-height:18px;margin-bottom:2px}
         #jira-direct-timer [data-fav-heading] {flex:1;color:#526078;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
         #jira-direct-timer [data-fav-header] button {display:inline-flex;flex-shrink:0;width:18px;height:18px;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:#526078;font-size:14px;font-weight:400;line-height:1}
+        #jira-direct-timer [data-sync-setup] {margin:4px 0 7px;padding:7px;border:1px solid #dfe3e8;border-radius:6px;background:#fff;font-size:10px}
+        #jira-direct-timer [data-sync-actions] {display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+        #jira-direct-timer [data-sync-actions] button {min-height:28px;padding:4px;font-size:10px}
         #jira-direct-timer [data-fav-list] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;max-height:45vh;overflow-y:auto}
         #jira-direct-timer [data-fav-row] {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px 24px;align-items:center;gap:4px;padding:7px;border:1px solid #172b4d20;border-radius:7px;background:#ffffff80;transition:background-color .6s ease}
         #jira-direct-timer [data-fav-row][data-fresh] {background:#e3f4e8}
@@ -158,7 +164,7 @@
         }
     `;
     document.body.appendChild(styles);
-    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div>';
+    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-sync-setup hidden role="status"><div data-sync-setup-message></div><div data-sync-actions><button data-sync-upload></button><button data-sync-download></button></div></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div>';
     const versionLink = panel.querySelector('[data-version]');
     versionLink.textContent = `v${VERSION}`;
     versionLink.setAttribute('href', 'https://github.com/bunnydad02/jira-direct-timer');
@@ -216,6 +222,10 @@
     autoSave.textContent = 'Save';
     autoRetry.textContent = 'Process pending entries';
     const favoritesSection = panel.querySelector('[data-favorites]');
+    const syncSetup = panel.querySelector('[data-sync-setup]');
+    const syncSetupMessage = panel.querySelector('[data-sync-setup-message]');
+    const syncUpload = panel.querySelector('[data-sync-upload]');
+    const syncDownload = panel.querySelector('[data-sync-download]');
     const favOpen = panel.querySelector('[data-fav-open]');
     const favCount = panel.querySelector('[data-fav-count]');
     const favAdd = panel.querySelector('[data-fav-add]');
@@ -239,6 +249,10 @@
     favSearchClose.textContent = '\u00d7';
     favSearchClose.setAttribute('aria-label', 'Close search');
     favSearchClose.setAttribute('title', 'Close search');
+    syncUpload.textContent = 'Upload this device';
+    syncUpload.setAttribute('aria-label', "Upload this device's favorites and AUTO settings to the current Jira account");
+    syncDownload.textContent = 'Download from Jira';
+    syncDownload.setAttribute('aria-label', "Replace this device's favorites and AUTO settings with the current Jira account's settings");
     let favoritesOpen = false;
     let favoritesClosing = false;
     let favoritesSignature = '';
@@ -256,6 +270,16 @@
     let favFocusMenu = false;
     let favFocusToggle = null;
     let favHighlight = null;
+    let syncReady = false;
+    let syncBlocked = false;
+    let syncDirty = false;
+    let syncDirtyFavorites = false;
+    let syncDirtyAuto = false;
+    let syncChangeVersion = 0;
+    let syncMessage = '';
+    let syncQueue = Promise.resolve();
+    let syncNeedsChoice = false;
+    let syncManualBusy = false;
     let busy = false;
     let actionDisplay = null;
     let displayedIssue = null;
@@ -298,7 +322,7 @@
         update(autoOpen.dataset, 'state', state);
         update(autoOpen, 'textContent', state === 'error' ? 'auto !' : 'auto');
         updateAttr(autoOpen, 'aria-label', `${label}. Open AUTO settings`);
-        updateAttr(autoOpen, 'title', label);
+        updateAttr(autoOpen, 'title', syncMessage ? `${label}. ${syncMessage}` : label);
     }
 
     function readAutoSettings() {
@@ -613,7 +637,9 @@
         }
     }
     async function request(path, options) {
-        const response = await window.fetch(path, {...options, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}});
+        const {responseType, allow404, ...fetchOptions} = options || {};
+        const response = await window.fetch(path, {...fetchOptions, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}});
+        if (allow404 && response.status === 404) return null;
         if (!response.ok) {
             const text = await response.text();
             let details = text.slice(0, 500);
@@ -623,7 +649,259 @@
             }
             throw new Error(`Jira HTTP ${response.status}: ${details}`);
         }
+        if (response.status === 204) return null;
+        if (responseType === 'text') return response.text();
         return response.json();
+    }
+    async function preferenceRequest(method, value) {
+        const text = await request(`/rest/api/2/mypreferences?key=${encodeURIComponent(SHARED_PREFERENCE_KEY)}`, {
+            method,
+            ...(method === 'GET' ? {responseType: 'text', allow404: true} : {body: JSON.stringify(value)})
+        });
+        if (method === 'PUT' || text === null) return null;
+        let result;
+        try {
+            result = JSON.parse(text);
+        } catch {
+            result = text;
+        }
+        return typeof result === 'string' ? result : text;
+    }
+    function sharedPreferenceValue() {
+        const favorites = readFavorites().map(value => value.issue);
+        const settings = readAutoSettings();
+        const value = JSON.stringify({favorites, auto: [settings.enabled, settings.minutes]});
+        if (value.length > SHARED_PREFERENCE_LIMIT) {
+            throw new Error(`Cross-device sync supports up to ${SHARED_PREFERENCE_LIMIT} characters. Your data remains local.`);
+        }
+        return value;
+    }
+    function parseSharedPreference(raw) {
+        if (typeof raw !== 'string' || raw.length > SHARED_PREFERENCE_LIMIT) {
+            throw new Error('The Jira sync preference exceeds 255 characters. It was not overwritten.');
+        }
+        let value;
+        try {
+            value = JSON.parse(raw);
+        } catch {
+            throw new Error('The Jira sync preference is corrupted. It was not overwritten.');
+        }
+        if (!value || !Array.isArray(value.favorites) || value.favorites.length > FAVORITES_LIMIT ||
+            value.favorites.some((key, index) => !ISSUE_PATTERN.test(key) ||
+                value.favorites.indexOf(key) !== index) ||
+            !Array.isArray(value.auto) || value.auto.length !== 2 ||
+            typeof value.auto[0] !== 'boolean' || !validMinuteCount(value.auto[1])) {
+            throw new Error('The Jira sync preference is invalid. It was not overwritten.');
+        }
+        return {favorites: value.favorites, auto: {enabled: value.auto[0], minutes: value.auto[1]}};
+    }
+    function syncIdentity(user) {
+        const field = userIdentifiers.find(name => hasIdentifier(user, name));
+        if (!field) throw new Error('Jira did not return a stable account identity.');
+        return user[field].trim();
+    }
+    function syncSnapshot() {
+        return {
+            favorites: localStorage.getItem(FAVORITES_KEY),
+            auto: localStorage.getItem(AUTO_SETTINGS_KEY)
+        };
+    }
+    function markSyncSnapshotChanges(snapshot) {
+        const current = syncSnapshot();
+        if (current.favorites !== snapshot.favorites) {
+            syncDirty = true;
+            syncDirtyFavorites = true;
+        }
+        if (current.auto !== snapshot.auto) {
+            syncDirty = true;
+            syncDirtyAuto = true;
+        }
+    }
+    function showSyncChoice(accountId) {
+        const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
+        syncNeedsChoice = true;
+        syncMessage = localOwner && localOwner !== accountId ?
+            'This browser is linked to a different Jira account. Choose Upload or Download in Favorites.' :
+            'Local preferences are not linked to this Jira account. Choose Upload or Download in Favorites.';
+        notice = '';
+        render();
+    }
+    async function verifySyncAccount(expectedAccountId, allowUnbound = false) {
+        const accountId = syncIdentity(await currentUser(' Cross-device sync paused.'));
+        const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
+        if (accountId !== expectedAccountId ||
+            (localOwner !== accountId && !(allowUnbound && localOwner === null))) {
+            showSyncChoice(accountId);
+            return false;
+        }
+        return true;
+    }
+    async function verifyCurrentAccount(expectedAccountId) {
+        const accountId = syncIdentity(await currentUser(' Sync was not changed.'));
+        if (accountId !== expectedAccountId) {
+            throw new Error('The signed-in Jira account changed during sync. Nothing was changed; choose again.');
+        }
+    }
+    async function favoriteTitle(key) {
+        const body = await request(`/rest/api/2/issue/${encodeURIComponent(key)}?fields=summary`);
+        const title = body.fields?.summary;
+        if (typeof title !== 'string' || !title.trim()) {
+            throw new Error(`Jira did not return a title for ${key}.`);
+        }
+        return title.trim();
+    }
+    async function applySharedPreference(shared, preserveLocalNames = true, expectedLocal, expectedAccountId) {
+        const localFavorites = readFavorites();
+        const favorites = await Promise.all(shared.favorites.map(async key => {
+            const local = preserveLocalNames && localFavorites.find(value => value.issue === key);
+            return local || {issue: key, title: await favoriteTitle(key)};
+        }));
+        if (expectedAccountId) await verifyCurrentAccount(expectedAccountId);
+        if (expectedLocal) {
+            const current = syncSnapshot();
+            if (current.favorites !== expectedLocal.favorites || current.auto !== expectedLocal.auto) {
+                throw new Error('Local preferences changed during the download. Nothing was replaced; choose again.');
+            }
+        }
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+        localStorage.setItem(AUTO_SETTINGS_KEY, JSON.stringify(shared.auto));
+        autoSettingsValue = shared.auto;
+        autoSettingsBroken = false;
+    }
+    async function syncPreferences() {
+        const accountId = syncIdentity(await currentUser(' Cross-device sync paused.'));
+        const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
+        readFavorites();
+        readAutoSettings();
+        const localSnapshot = syncSnapshot();
+        const localHasData = readFavorites().length > 0 || localStorage.getItem(AUTO_SETTINGS_KEY) !== null;
+        if ((localOwner && localOwner !== accountId) || (!localOwner && localHasData)) {
+            showSyncChoice(accountId);
+            return;
+        }
+        const allowUnbound = !localOwner && !localHasData;
+        const raw = await preferenceRequest('GET');
+        if (!await verifySyncAccount(accountId, allowUnbound)) return;
+        markSyncSnapshotChanges(localSnapshot);
+        if (raw === null) {
+            if (syncDirty || localHasData) {
+                if (!await verifySyncAccount(accountId, allowUnbound)) return;
+                const changeVersion = syncChangeVersion;
+                await preferenceRequest('PUT', sharedPreferenceValue());
+                localStorage.setItem(SYNC_OWNER_KEY, accountId);
+                if (changeVersion !== syncChangeVersion) syncDirty = true;
+            } else {
+                localStorage.setItem(SYNC_OWNER_KEY, accountId);
+            }
+            if (!syncDirty) {
+                syncDirtyFavorites = false;
+                syncDirtyAuto = false;
+            }
+            return;
+        }
+        const shared = parseSharedPreference(raw);
+        let favorites;
+        if (syncDirtyFavorites) {
+            favorites = readFavorites();
+        } else {
+            const existingFavorites = readFavorites();
+            const downloaded = await Promise.all(shared.favorites.map(async key => {
+                const local = existingFavorites.find(value => value.issue === key);
+                return local || {issue: key, title: await favoriteTitle(key)};
+            }));
+            markSyncSnapshotChanges(localSnapshot);
+            favorites = syncDirtyFavorites ? readFavorites() : downloaded;
+        }
+        const settings = syncDirtyAuto ? readAutoSettings() : shared.auto;
+        if (!await verifySyncAccount(accountId, allowUnbound)) return;
+        if (syncDirty) {
+            if (!syncDirtyFavorites) localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+            if (!syncDirtyAuto) localStorage.setItem(AUTO_SETTINGS_KEY, JSON.stringify(settings));
+            const value = JSON.stringify({favorites: favorites.map(item => item.issue), auto: [settings.enabled, settings.minutes]});
+            if (value.length > SHARED_PREFERENCE_LIMIT) {
+                throw new Error(`Cross-device sync supports up to ${SHARED_PREFERENCE_LIMIT} characters. Your data remains local.`);
+            }
+            const changeVersion = syncChangeVersion;
+            await preferenceRequest('PUT', value);
+            localStorage.setItem(SYNC_OWNER_KEY, accountId);
+            syncDirty = changeVersion !== syncChangeVersion;
+            autoSettingsValue = settings;
+            autoSettingsBroken = false;
+        } else {
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+            localStorage.setItem(AUTO_SETTINGS_KEY, JSON.stringify(settings));
+            autoSettingsValue = settings;
+            autoSettingsBroken = false;
+            localStorage.setItem(SYNC_OWNER_KEY, accountId);
+        }
+        if (!syncDirty) {
+            syncDirtyFavorites = false;
+            syncDirtyAuto = false;
+        }
+    }
+    async function resolveSyncSetup(direction) {
+        if (syncManualBusy) return;
+        syncManualBusy = true;
+        syncMessage = direction === 'upload' ? 'Uploading local preferences to Jira...' : 'Loading preferences from Jira...';
+        notice = '';
+        render();
+        try {
+            const accountId = syncIdentity(await currentUser(' Sync was not changed.'));
+            if (direction === 'upload') {
+                const current = await preferenceRequest('GET');
+                if (current !== null) parseSharedPreference(current);
+                await verifyCurrentAccount(accountId);
+                await preferenceRequest('PUT', sharedPreferenceValue());
+            } else {
+                const expectedLocal = syncSnapshot();
+                const raw = await preferenceRequest('GET');
+                if (raw === null) throw new Error('This Jira account has no saved preferences to download.');
+                await applySharedPreference(parseSharedPreference(raw), false, expectedLocal, accountId);
+            }
+            localStorage.setItem(SYNC_OWNER_KEY, accountId);
+            syncReady = true;
+            syncBlocked = false;
+            syncDirty = false;
+            syncDirtyFavorites = false;
+            syncDirtyAuto = false;
+            syncNeedsChoice = false;
+            syncMessage = '';
+            notice = '';
+        } catch (errorValue) {
+            reportSyncError(errorValue);
+        } finally {
+            syncManualBusy = false;
+            render();
+        }
+    }
+    function reportSyncError(errorValue) {
+        syncMessage = `Cross-device sync failed; data remains local. ${errorValue.message}`;
+        notice = syncMessage;
+        render();
+    }
+    function queuePreferenceSync() {
+        if (!syncReady) {
+            syncDirty = true;
+            return Promise.resolve();
+        }
+        if (syncBlocked || syncNeedsChoice) return Promise.resolve();
+        syncQueue = syncQueue.catch(() => {}).then(async () => {
+            if (syncBlocked || syncNeedsChoice) return;
+            const accountId = syncIdentity(await currentUser(' Cross-device sync paused.'));
+            const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
+            if (localOwner !== accountId) {
+                showSyncChoice(accountId);
+                return;
+            }
+            await preferenceRequest('PUT', sharedPreferenceValue());
+            syncMessage = '';
+            if (notice.startsWith('Cross-device sync failed;')) notice = '';
+            render();
+        }).catch(errorValue => {
+            reportSyncError(errorValue);
+            throw errorValue;
+        });
+        return syncQueue;
     }
     async function findSaved(value) {
         const marker = `[jira-direct-timer:${value.id}]`;
@@ -787,10 +1065,20 @@
         return list;
     }
     function changeFavorites(change) {
+        if (syncManualBusy) {
+            favMessage = 'Wait for the current Jira sync to finish.';
+            render();
+            return;
+        }
         try {
             const list = readFavorites();
             const next = change(list);
-            if (next) localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+            if (next) {
+                localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+                syncChangeVersion++;
+                if (!syncReady) syncDirtyFavorites = true;
+                void queuePreferenceSync().catch(() => {});
+            }
             favMessage = '';
         } catch (e) {
             favMessage = e.message;
@@ -1087,13 +1375,17 @@
         }
         update(favOpen, 'hidden', favoritesOpen);
         update(panel.dataset, 'favoritesOpen', String(favoritesOpen));
-        update(favOpen.dataset, 'state', storageError ? 'error' : 'ok');
+        update(favOpen.dataset, 'state', storageError || syncMessage ? 'error' : 'ok');
         update(favCount, 'textContent', storageError ? '!' : String(list.length));
         updateAttr(favOpen, 'aria-label', storageError ? 'Favorites: list is corrupted. Open' :
-            `Favorites (${list.length}). Open`);
-        updateAttr(favOpen, 'title', storageError ? 'Favorites list is corrupted' : 'Favorite issues');
+            `Favorites (${list.length}). Open${syncMessage ? `. ${syncMessage}` : ''}`);
+        updateAttr(favOpen, 'title', storageError ? 'Favorites list is corrupted' : syncMessage || 'Favorite issues');
         updateAttr(favOpen, 'aria-expanded', String(favoritesOpen));
         update(favoritesSection, 'hidden', !favoritesOpen);
+        update(syncSetup, 'hidden', !syncNeedsChoice);
+        update(syncSetupMessage, 'textContent', syncNeedsChoice ? syncMessage : '');
+        update(syncUpload, 'disabled', syncManualBusy);
+        update(syncDownload, 'disabled', syncManualBusy);
         update(favAdd, 'hidden', favSearchOpen);
         update(favAdd, 'disabled', !!storageError || favoritesClosing);
         const full = !storageError && list.length >= FAVORITES_LIMIT;
@@ -1104,7 +1396,7 @@
         updateAttr(favAdd, 'title', full ? limitText : 'Add issue to favorites');
         update(favLimit, 'hidden', !(full && favSearchOpen));
         update(favLimit, 'textContent', full ? limitText : '');
-        update(favError, 'textContent', [storageError, favSearchState === 'error' ? '' : favMessage].filter(Boolean).join('\n'));
+        update(favError, 'textContent', [storageError, syncNeedsChoice ? '' : syncMessage, favSearchState === 'error' ? '' : favMessage].filter(Boolean).join('\n'));
         if (!favoritesOpen) {
             favoritesSignature = '';
             return;
@@ -1186,6 +1478,8 @@
         favResults.hidden = !favSearchOpen || favSearchState === 'idle';
     }
     favOpen.onclick = openFavorites;
+    syncUpload.onclick = () => { void resolveSyncSetup('upload'); };
+    syncDownload.onclick = () => { void resolveSyncSetup('download'); };
     favClose.onclick = () => {
         if (favoritesClosing) return;
         closeFavorites(false);
@@ -1242,6 +1536,10 @@
     autoClose.onclick = () => { autoSettingsDialog.hidden = true; };
     autoEnabled.onchange = () => { autoMinutes.disabled = !autoEnabled.checked; };
     autoSave.onclick = () => {
+        if (syncManualBusy) {
+            autoError.textContent = 'Wait for the current Jira sync to finish.';
+            return;
+        }
         const minutesValue = parseMinutes(autoMinutes.value);
         if (autoEnabled.checked && minutesValue === null) {
             autoError.textContent = 'Enter a positive whole number of minutes.';
@@ -1255,9 +1553,14 @@
             localStorage.setItem(AUTO_SETTINGS_KEY, JSON.stringify(value));
             autoSettingsValue = value;
             autoSettingsBroken = false;
+            syncChangeVersion++;
+            if (!syncReady) syncDirtyAuto = true;
             notice = '';
             autoSettingsDialog.hidden = true;
             render();
+            void queuePreferenceSync().catch(errorValue => {
+                autoError.textContent = errorValue.message;
+            });
         } catch (e) {
             autoError.textContent = e.message;
         }
@@ -1440,6 +1743,17 @@
     });
     setInterval(render, 100);
     render();
+    void syncPreferences().catch(errorValue => {
+        syncBlocked = true;
+        reportSyncError(errorValue);
+    }).finally(() => {
+        syncReady = true;
+        if (syncDirty && !syncBlocked && !syncNeedsChoice) {
+            syncDirty = false;
+            void queuePreferenceSync().catch(() => {});
+        }
+        render();
+    });
     try {
         if (readAutoQueue().length) void processAutomaticEntries();
     } catch (e) {

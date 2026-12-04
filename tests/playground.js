@@ -5,6 +5,7 @@
     const AUTO_SETTINGS_KEY = 'jira-direct-timer-auto-settings-v1';
     const AUTO_QUEUE_KEY = 'jira-direct-timer-auto-queue-v1';
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
+    const SYNC_OWNER_KEY = 'jira-direct-timer-sync-owner-v1';
     const titles = {
         'DEMO-101': 'Test issue: implementation <safe text>',
         'DEMO-102': 'Test issue: checks and fixes',
@@ -56,6 +57,7 @@
                 if (key === AUTO_SETTINGS_KEY) return current.autoSettingsRaw;
                 if (key === AUTO_QUEUE_KEY) return current.autoQueueRaw;
                 if (key === FAVORITES_KEY) return current.favoritesRaw;
+                if (key === SYNC_OWNER_KEY) return current.syncOwner;
                 throw new Error(`Unexpected storage key: ${key}`);
             },
             setItem(key, value) {
@@ -63,6 +65,7 @@
                 else if (key === AUTO_SETTINGS_KEY) current.autoSettingsRaw = value;
                 else if (key === AUTO_QUEUE_KEY) current.autoQueueRaw = value;
                 else if (key === FAVORITES_KEY) current.favoritesRaw = value;
+                else if (key === SYNC_OWNER_KEY) current.syncOwner = value;
                 else throw new Error(`Unexpected storage key: ${key}`);
                 inspect();
             },
@@ -70,6 +73,7 @@
                 if (key === KEY) current.raw = null;
                 else if (key === AUTO_SETTINGS_KEY) current.autoSettingsRaw = null;
                 else if (key === AUTO_QUEUE_KEY) current.autoQueueRaw = null;
+                else if (key === SYNC_OWNER_KEY) current.syncOwner = null;
                 else if (key === FAVORITES_KEY) current.favoritesRaw = null;
                 else throw new Error(`Unexpected storage key: ${key}`);
                 inspect();
@@ -77,18 +81,37 @@
         };
         const mockFetch = async (path, options = {}) => {
             const method = options.method || 'GET';
+            const preference = path.startsWith('/rest/api/2/mypreferences?') &&
+                new URLSearchParams(path.split('?')[1]).get('key') === 'jira-direct-timer-sync-v1';
             const myself = path === '/rest/api/2/myself' && method === 'GET';
             const createForm = path === '/secure/QuickCreateIssue.jspa';
             const createIssue = (path === '/rest/api/2/issue' || createForm) && method === 'POST';
             const picker = path.startsWith('/rest/api/2/issue/picker?') && method === 'GET';
             const fixture = /^\/rest\/api\/2\/issue\/([A-Z][A-Z0-9_]*-\d+)(\?fields=summary|\?fields=project|\?fields=subtasks|\/worklog\?.+)$/.exec(path);
             const match = fixture && (Object.hasOwn(current.titles, fixture[1]) || fixture[2] === '?fields=project') ? fixture : null;
-            if ((!match && !myself && !createIssue && !picker) || !['GET', 'POST'].includes(method)) throw new Error(`Blocked unexpected mock API request: ${method} ${path}`);
+            if ((!match && !myself && !createIssue && !picker && !preference) ||
+                !(preference ? ['GET', 'PUT'].includes(method) : ['GET', 'POST'].includes(method))) {
+                throw new Error(`Blocked unexpected mock API request: ${method} ${path}`);
+            }
             current.requests.push({method, path});
             current.active++;
             inspect();
             try {
                 await sleep(current.latency);
+                if (preference) {
+                    if (current.preferenceError) {
+                        return {ok: false, status: 403, headers: new Headers({'content-type': 'text/plain'}),
+                            text: async () => 'Simulated preference access error'};
+                    }
+                    if (method === 'PUT') {
+                        current.sharedPreference = JSON.parse(options.body);
+                        return {ok: true, status: 204, text: async () => ''};
+                    }
+                    return current.sharedPreference === null ?
+                        {ok: false, status: 404, text: async () => 'Preference not found'} :
+                        {ok: true, status: 200, text: async () =>
+                            current.preferenceRaw ? current.sharedPreference : JSON.stringify(current.sharedPreference)};
+                }
                 if (myself) {
                     if (current.identityError) throw new Error('Simulated user identity error');
                     return {ok: true, json: async () => clone(current.user)};
@@ -172,11 +195,17 @@
     }
     async function reset(options = {}) {
         const user = options.user ?? {key: 'demo-user', name: 'demo', displayName: 'Demo User'};
+        const hasLocalSyncData = !!options.autoSettings || Array.isArray(options.favorites) && options.favorites.length > 0;
         model = {
             raw: options.raw ?? (options.state ? JSON.stringify(options.state) : null),
             autoSettingsRaw: options.autoSettings ? JSON.stringify(options.autoSettings) : null,
             autoQueueRaw: options.autoQueue ? JSON.stringify(options.autoQueue) : null,
             favoritesRaw: typeof options.favorites === 'string' ? options.favorites : options.favorites ? JSON.stringify(options.favorites) : null,
+            sharedPreference: options.sharedPreference ?? null,
+            syncOwner: options.syncOwner === undefined ?
+                (hasLocalSyncData ? user.key || user.accountId || user.name || null : null) : options.syncOwner,
+            preferenceRaw: options.preferenceRaw || false,
+            preferenceError: options.preferenceError || false,
             titles: {...titles, ...options.titles}, projects: {...projects, ...options.projects},
             pickerError: options.pickerError || false, pickerHttpError: null,
             projectError: options.projectError || false,
@@ -202,6 +231,11 @@
         state: () => model.raw ? JSON.parse(model.raw) : null,
         favorites: () => model.favoritesRaw ? JSON.parse(model.favoritesRaw) : null,
         favoritesRaw: () => model.favoritesRaw,
+        sharedPreference: () => model.sharedPreference,
+        syncOwner: () => model.syncOwner,
+        switchUser(user) { model.user = clone(user); },
+        settings: () => model.autoSettingsRaw ? JSON.parse(model.autoSettingsRaw) : null,
+        preferenceFailure(value) { model.preferenceError = value; },
         logs: () => clone(model.logs),
         posts: () => clone(model.posts),
         requests: () => clone(model.requests),

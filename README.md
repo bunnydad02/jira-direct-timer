@@ -84,6 +84,24 @@ State is stored in Jira-origin `localStorage` and shared between tabs in the
 same browser profile. Do not clear site data or switch Jira users while timing
 or saving is unfinished.
 
+Favorites and AUTO settings also sync through the signed-in Jira account's
+personal preferences. Use the same Jira account and open or refresh Jira on
+another device to load them. If this browser already has local favorites or
+AUTO settings that have not been linked to the signed-in Jira account, open
+Favorites and explicitly choose whether to upload this device's data or
+download the account's data. The same choice appears if you switch Jira
+accounts, including while a Jira tab remains open, so local preferences are
+never silently transferred to another user.
+Only favorite issue keys and AUTO enabled/minutes are shared; custom favorite
+names and emoji, the active timer and pending work logs remain local to each
+browser. Favorite titles are loaded from Jira when needed. The compact Jira
+preference is limited to 255 characters; if it grows too large or Jira refuses
+access, the timer reports the error and keeps the local data. Invalid remote
+data is never overwritten. Changes are last-write-wins, so refresh other
+devices after editing and avoid simultaneous edits. Reload Jira to retry after
+a sync access/network error. No separate database, account or API token is
+needed.
+
 Work logs are saved directly to Jira without changing the remaining estimate.
 The minimum is one minute; longer intervals are rounded down to whole minutes.
 An uncertain POST is not automatically repeated. Use Save / Verify; if Jira

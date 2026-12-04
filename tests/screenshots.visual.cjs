@@ -154,6 +154,21 @@ const groups = [
             p.node('start').click();
             await p.idle();
         }},
+        {name: 'sync-setup', title: 'Cross-device sync: confirm which Jira account receives existing local preferences', run: async p => {
+            await p.reset({
+                favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}],
+                syncOwner: null
+            });
+            await p.idle();
+            await p.click('fav-open');
+        }},
+        {name: 'sync-error', title: 'Cross-device sync: local data remains available when Jira is unavailable', run: async p => {
+            await p.reset({
+                preferenceError: true,
+                favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]
+            });
+            await p.idle();
+        }},
         {name: 'corrupted-state', title: 'Corrupted saved state', run: async p => { await p.reset({raw: '{"broken"'}); }}
     ]}
 ];

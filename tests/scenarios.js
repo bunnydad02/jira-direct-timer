@@ -760,6 +760,109 @@
             equal(p.favoritesRaw(), '{broken', 'corrupted favorites are never overwritten');
             equal(p.posts().length, 0);
         }},
+        {title: 'Cross-device sync: favorites and AUTO settings, but not active timers', async run(p) {
+            const state = running(p, 'DEMO-102');
+            await p.reset({
+                state,
+                favorites: [{issue: 'DEMO-102', title: 'Local title', customTitle: 'Local name'}],
+                autoSettings: {enabled: true, minutes: 15},
+                syncOwner: null
+            });
+            await p.idle();
+            equal(p.sharedPreference(), null, 'do not upload unowned local data automatically');
+            await p.click('fav-open');
+            equal(p.node('sync-setup').hidden, false);
+            equal(p.node('fav-error').textContent, '', 'the explicit account choice is not presented as a sync failure');
+            equal(p.node('error').textContent, '');
+            p.node('sync-upload').click();
+            await p.idle();
+            const shared = p.sharedPreference();
+            equal(JSON.parse(shared), {favorites: ['DEMO-102'], auto: [true, 15]});
+            equal(p.syncOwner(), 'demo-user');
+            await p.reset({sharedPreference: shared, syncOwner: null});
+            await p.idle();
+            equal(p.favorites(), [{issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]);
+            equal(p.settings(), {enabled: true, minutes: 15});
+            equal(p.syncOwner(), 'demo-user');
+            equal(p.state(), null, 'the active timer stays on the original device');
+            equal(p.posts().length, 0);
+        }},
+        {title: 'Cross-device sync: changing Jira accounts never uploads local data', async run(p) {
+            await p.reset({
+                favorites: [{issue: 'OPS-12', title: 'Account A favorite'}],
+                syncOwner: 'account-a',
+                user: {key: 'account-b', name: 'user-b', displayName: 'Other User'}
+            });
+            await p.idle();
+            equal(p.sharedPreference(), null);
+            equal(p.favorites(), [{issue: 'OPS-12', title: 'Account A favorite'}]);
+            equal(p.requests().some(value => value.path.includes('/mypreferences?')), false,
+                'do not read or write preferences when the bound Jira account changed');
+            await p.click('fav-open');
+            equal(p.node('sync-setup').hidden, false);
+            includes(p.node('sync-setup-message').textContent, 'different Jira account');
+        }},
+        {title: 'Cross-device sync: account changes apply only after explicit download', async run(p) {
+            await p.reset({
+                favorites: [{issue: 'OPS-12', title: 'Account A favorite'}],
+                syncOwner: 'account-a',
+                user: {key: 'account-b', name: 'user-b', displayName: 'Other User'},
+                sharedPreference: {favorites: ['DEMO-102'], auto: [false, 30]}
+            });
+            await p.idle();
+            equal(p.favorites(), [{issue: 'OPS-12', title: 'Account A favorite'}],
+                'keep the prior account data until the user chooses');
+            await p.click('fav-open');
+            p.node('sync-download').click();
+            await p.idle();
+            equal(p.favorites(), [{issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]);
+            equal(p.settings(), {enabled: false, minutes: 30});
+            equal(p.syncOwner(), 'account-b');
+        }},
+        {title: 'Cross-device sync: an account switch in an open page blocks automatic uploads', async run(p) {
+            await p.reset({favorites: [{issue: 'OPS-12', title: 'Account A favorite'}]});
+            const accountAPreference = p.sharedPreference();
+            const writesBeforeSwitch = p.requests().filter(value => value.method === 'PUT').length;
+            p.switchUser({key: 'account-b', name: 'user-b', displayName: 'Other User'});
+            await p.click('fav-open');
+            p.node('fav-menu-toggle').click();
+            p.node('fav-remove').click();
+            await p.idle();
+            await waitFor(() => !p.node('sync-setup').hidden);
+            equal(p.favorites(), []);
+            equal(p.sharedPreference(), accountAPreference);
+            equal(p.syncOwner(), 'demo-user');
+            equal(p.requests().filter(value => value.method === 'PUT').length, writesBeforeSwitch,
+                'do not upload to the newly signed-in account');
+            equal(p.node('sync-setup').hidden, false);
+            includes(p.node('sync-setup-message').textContent, 'different Jira account');
+        }},
+        {title: 'Cross-device sync: corrupted Jira preference is kept untouched', async run(p) {
+            await p.reset({
+                sharedPreference: '{broken',
+                favorites: [{issue: 'OPS-12', title: 'Local favorite'}]
+            });
+            await p.idle();
+            equal(p.sharedPreference(), '{broken');
+            equal(p.favorites(), [{issue: 'OPS-12', title: 'Local favorite'}]);
+            includes(p.node('error').textContent, 'was not overwritten');
+            includes(p.node('fav-open').title, 'was not overwritten');
+        }},
+        {title: 'Cross-device sync: access failure keeps local data and recovers on reload', async run(p) {
+            await p.reset({
+                preferenceError: true,
+                favorites: [{issue: 'OPS-12', title: 'Local favorite'}]
+            });
+            await p.idle();
+            equal(p.favorites(), [{issue: 'OPS-12', title: 'Local favorite'}]);
+            equal(p.sharedPreference(), null);
+            includes(p.node('error').textContent, 'data remains local');
+            p.preferenceFailure(false);
+            await p.reload();
+            await p.idle();
+            equal(JSON.parse(p.sharedPreference()), {favorites: ['OPS-12'], auto: [false, 10]});
+            equal(p.node('error').textContent, '');
+        }},
         {title: 'Security: untrusted Jira and storage text renders as inert text', async run(p) {
             const payload = label => `<img src=x onerror="window.__jdtXss='${label}'"><script>window.__jdtXss='${label}'</script>${label}`;
             window.__jdtXss = undefined;
