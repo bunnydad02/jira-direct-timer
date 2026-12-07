@@ -90,6 +90,29 @@ test('workflow hardening issues are reported', () => {
     assert.match(report(['permissions: {}', '      - run: git switch ${{ github.head_ref }}']), /ci\.yml:2: untrusted/);
 });
 
+test('workflow downloads must stay on HTTPS and npx must not install on demand', () => {
+    const report = lines => auditWorkflows([['ci.yml', ['permissions: {}', ...lines].join('\n')]]).join('\n');
+    assert.equal(report([
+        "          curl --proto '=https' --proto-redir '=https' -fsSLo tool.tgz \"https://example.test/tool.tgz\"",
+        '      - run: npm run install:browsers -- --with-deps',
+        '# npx is not used here'
+    ]), '');
+    assert.match(report(['          curl -fsSLo tool.tgz "https://example.test/tool.tgz"']), /ci\.yml:2: curl downloads must restrict protocols/);
+    assert.match(report(["      - run: curl --proto '=https' -fsSL https://example.test"]), /ci\.yml:2: curl downloads/);
+    assert.match(report(['      - run: npx playwright install --with-deps chromium']), /ci\.yml:2: npx may install packages/);
+});
+
+test('metadata parsing trims values and long or malformed input stays fast', () => {
+    assert.deepEqual(auditUserscript(mutate('// @grant        none', '// @grant        none   ')), []);
+    assert.match(auditUserscript(`${source}\npanel.innerHTML = title`).join('\n'), /innerHTML/,
+        'an assignment without a trailing semicolon is still reported');
+    const started = Date.now();
+    assert.deepEqual(auditUserscript(`${source}${'\n'.repeat(50000)}`), []);
+    assert.match(auditUserscript(`${source}\npanel.innerHTML =${' '.repeat(50000)}`).join('\n'), /innerHTML/);
+    assert.match(auditUserscript(mutate('// @run-at', `// @connect${' '.repeat(50000)}x\n// @run-at`)).join('\n'), /@connect/);
+    assert.ok(Date.now() - started < 2000, 'audit regular expressions must not backtrack quadratically');
+});
+
 test('repository workflows and lockfile pass the audit', () => {
     const workflowDir = path.join(__dirname, 'workflows');
     const workflows = fs.readdirSync(workflowDir).map(name => [name, fs.readFileSync(path.join(workflowDir, name), 'utf8')]);
