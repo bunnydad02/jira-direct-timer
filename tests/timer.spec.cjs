@@ -98,6 +98,9 @@ test('English controls remain inside the panel at normal and narrow widths', asy
             await window.playground.ready;
             await window.playground.reset({favorites: [{issue: 'OPS-12', title: 'Meetings and communication'}]});
         });
+        if (await page.locator('[data-sync-setup]:visible').count()) {
+            await page.locator('[data-sync-primary]').click();
+        }
         const check = async selectors => {
             const overflow = await page.evaluate(selectors => {
                 const panel = document.querySelector('#jira-direct-timer').getBoundingClientRect();
@@ -139,6 +142,9 @@ test('Favorite cards use two columns and collapse responsively', async ({page}) 
             {issue: 'DEMO-102', title: 'A deliberately long issue title to verify truncation'}
         ]});
     });
+    if (await page.locator('[data-sync-setup]:visible').count()) {
+        await page.locator('[data-sync-primary]').click();
+    }
     await page.locator('[data-fav-open]').click();
     const panel = page.locator('#jira-direct-timer');
     const cards = page.locator('[data-fav-row]');
