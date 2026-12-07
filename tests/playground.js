@@ -6,6 +6,7 @@
     const AUTO_QUEUE_KEY = 'jira-direct-timer-auto-queue-v1';
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const SYNC_OWNER_KEY = 'jira-direct-timer-sync-owner-v1';
+    const SYNC_REMINDER_KEY = 'jira-direct-timer-sync-reminder-v1';
     const titles = {
         'DEMO-101': 'Test issue: implementation <safe text>',
         'DEMO-102': 'Test issue: checks and fixes',
@@ -58,6 +59,7 @@
                 if (key === AUTO_QUEUE_KEY) return current.autoQueueRaw;
                 if (key === FAVORITES_KEY) return current.favoritesRaw;
                 if (key === SYNC_OWNER_KEY) return current.syncOwner;
+                if (key === SYNC_REMINDER_KEY) return current.syncReminder;
                 throw new Error(`Unexpected storage key: ${key}`);
             },
             setItem(key, value) {
@@ -66,6 +68,7 @@
                 else if (key === AUTO_QUEUE_KEY) current.autoQueueRaw = value;
                 else if (key === FAVORITES_KEY) current.favoritesRaw = value;
                 else if (key === SYNC_OWNER_KEY) current.syncOwner = value;
+                else if (key === SYNC_REMINDER_KEY) current.syncReminder = value;
                 else throw new Error(`Unexpected storage key: ${key}`);
                 inspect();
             },
@@ -75,6 +78,7 @@
                 else if (key === AUTO_QUEUE_KEY) current.autoQueueRaw = null;
                 else if (key === SYNC_OWNER_KEY) current.syncOwner = null;
                 else if (key === FAVORITES_KEY) current.favoritesRaw = null;
+                else if (key === SYNC_REMINDER_KEY) current.syncReminder = null;
                 else throw new Error(`Unexpected storage key: ${key}`);
                 inspect();
             }
@@ -195,12 +199,13 @@
     }
     async function reset(options = {}) {
         const user = options.user ?? {key: 'demo-user', name: 'demo', displayName: 'Demo User'};
-        const hasLocalSyncData = !!options.autoSettings || Array.isArray(options.favorites) && options.favorites.length > 0;
+        const hasLocalSyncData = Array.isArray(options.favorites) && options.favorites.length > 0;
         model = {
             raw: options.raw ?? (options.state ? JSON.stringify(options.state) : null),
             autoSettingsRaw: options.autoSettings ? JSON.stringify(options.autoSettings) : null,
             autoQueueRaw: options.autoQueue ? JSON.stringify(options.autoQueue) : null,
             favoritesRaw: typeof options.favorites === 'string' ? options.favorites : options.favorites ? JSON.stringify(options.favorites) : null,
+            syncReminder: options.syncReminder ?? null,
             sharedPreference: options.sharedPreference ?? null,
             syncOwner: options.syncOwner === undefined ?
                 (hasLocalSyncData ? user.key || user.accountId || user.name || null : null) : options.syncOwner,
@@ -233,6 +238,7 @@
         favoritesRaw: () => model.favoritesRaw,
         sharedPreference: () => model.sharedPreference,
         syncOwner: () => model.syncOwner,
+        syncReminder: () => model.syncReminder,
         switchUser(user) { model.user = clone(user); },
         settings: () => model.autoSettingsRaw ? JSON.parse(model.autoSettingsRaw) : null,
         preferenceFailure(value) { model.preferenceError = value; },
