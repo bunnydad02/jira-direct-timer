@@ -1059,6 +1059,15 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     stale.onPicker(() => ({sections: 'invalid'}));
     await typeSearch(stale, 'invalid');
     assert.match(stale.nodes['[data-fav-results]'].children[0].textContent, /unexpected search response/);
+    stale.onPicker(() => ({sections: [{issues: [
+        {key: 'HTML-1', summary: 'Fix <b>login</b> <script'},
+        {key: 'HTML-2', summary: '<'.repeat(100000)}]}]}));
+    const htmlSearchStarted = Date.now();
+    await typeSearch(stale, 'html');
+    assert.ok(Date.now() - htmlSearchStarted < 2000, 'unmatched < in picker summaries must not cause quadratic tag stripping');
+    const htmlRows = favResultRows(stale);
+    assert.equal(htmlRows[0].children[0].children[1].textContent, 'Fix login', 'strip tags, including an unclosed trailing tag, from picker HTML summaries');
+    assert.equal(htmlRows[1].children[0].children[1].textContent, '');
 
     const favoriteSwitch = setup(running(), 0, '30', false, 0, {favorites: [{issue: 'DEMO-103', title: 'Third'}]});
     favoriteSwitch.click('fav-open');
@@ -1120,6 +1129,16 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.equal(favoriteMinutes.posts[0].body.timeSpentSeconds, 1800);
     assert.deepEqual(favoriteMinutes.state(), running(), 'favorite minutes keep the running timer untouched');
     assert.equal(minuteControls()[0].value, '');
+    favoriteMinutes.panel.children.find(child => 'toasts' in child.dataset).appendChild = () => {
+        throw new Error('Toast unavailable');
+    };
+    let enterPrevented = false;
+    minuteControls()[0].onkeydown({key: 'Enter', preventDefault: () => { enterPrevented = true; }});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(enterPrevented);
+    assert.match(favoriteMinutes.nodes['[data-error]'].textContent, /Toast unavailable/,
+        'unexpected favorite-minute failures from Enter are shown instead of rejecting unhandled');
+    assert.equal(favoriteMinutes.posts.length, 1);
 
     const openFavorite = setup(null, 0, '30', false, 0, {favorites: [{issue: 'DEMO-101', title: ''}]});
     openFavorite.click('fav-open');

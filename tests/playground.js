@@ -177,7 +177,7 @@
         timerWindow = fakeWindow;
         timerWindow.fetch = mockFetch;
         // Inject dependencies without changing the shipped userscript or browser globals.
-        new Function('window', 'document', 'location', 'localStorage', 'fetch', 'Date', 'crypto', 'navigator', 'setInterval', window.timerSource)(
+        window.runTimer(
             fakeWindow, document, current.location, storage, mockFetch, Clock, crypto, navigatorMock,
             (callback, ms) => {
                 render = callback;

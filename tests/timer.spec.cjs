@@ -187,5 +187,9 @@ test('Safety: actual storage untouched, network blocked, server rejects writes',
     })).toBe('TypeError');
     const response = await request.post('/rest/api/2/issue/DEMO-101/worklog', {data: {}});
     expect(response.status()).toBe(405);
-    expect((await request.get('/')).headers()['content-security-policy']).toContain("connect-src 'none'");
+    const csp = (await request.get('/')).headers()['content-security-policy'];
+    expect(csp).toContain("connect-src 'none'");
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).not.toContain('unsafe-eval');
+    await expect(page.locator('#summary-val')).not.toHaveText('');
 });

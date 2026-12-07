@@ -9,7 +9,7 @@ const files = new Map([
 ]);
 const server = http.createServer(async (request, response) => {
     response.setHeader('Content-Security-Policy',
-        "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     if (request.method !== 'GET') {
@@ -20,7 +20,10 @@ const server = http.createServer(async (request, response) => {
         if (request.url === '/timer-source.js') {
             const source = await fs.readFile(path.join(__dirname, '..', 'jira-workspace-timer.user.js'), 'utf8');
             response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
-            response.end(`window.timerSource = ${JSON.stringify(source)};`);
+            // Serve the unmodified userscript as a factory so mocks are injected without eval or new Function.
+            response.end(`window.timerSource = ${JSON.stringify(source)};\n`
+                + 'window.runTimer = function (window, document, location, localStorage, fetch, Date, crypto, navigator, setInterval) {\n'
+                + `${source}\n};\n`);
             return;
         }
         const file = files.get(request.url);
