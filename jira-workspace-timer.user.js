@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.21.0
+// @version      1.21.1
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -22,7 +22,7 @@
     const SHARED_PREFERENCE_LIMIT = 255;
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.21.0';
+    const VERSION = '1.21.1';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
@@ -1174,7 +1174,7 @@
             for (const item of Array.isArray(section?.issues) ? section.issues : []) {
                 if (!ISSUE_PATTERN.test(item?.key) || found.has(item.key)) continue;
                 const title = typeof item.summaryText === 'string' ? item.summaryText :
-                    typeof item.summary === 'string' ? item.summary.replace(/<[^>]*>/g, '') : '';
+                    typeof item.summary === 'string' ? item.summary.replace(/<[^<>]*>/g, '') : '';
                 found.set(item.key, {issue: item.key, title: title.trim().slice(0, 500)});
             }
         }
@@ -1200,12 +1200,17 @@
         if (await act(() => startTimer(key))) closeFavorites(true);
     }
     async function saveFavoriteMinutes(key) {
-        const draft = favMinuteDrafts.get(key) || {value: '', invalid: false};
-        if (skipEmptyMinutes(draft.value, draft.invalid) || await act(() => addMinutes(key, draft.value, () => {
-            favMinuteDrafts.delete(key);
-        }))) {
-            favMinuteDrafts.delete(key);
-            favoritesSignature = '';
+        try {
+            const draft = favMinuteDrafts.get(key) || {value: '', invalid: false};
+            if (skipEmptyMinutes(draft.value, draft.invalid) || await act(() => addMinutes(key, draft.value, () => {
+                favMinuteDrafts.delete(key);
+            }))) {
+                favMinuteDrafts.delete(key);
+                favoritesSignature = '';
+                render();
+            }
+        } catch (errorValue) {
+            notice = errorValue.message;
             render();
         }
     }
@@ -1242,7 +1247,7 @@
         input.onkeydown = event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                if (!submit.disabled) saveFavoriteMinutes(item.issue);
+                if (!submit.disabled) void saveFavoriteMinutes(item.issue);
             }
         };
         editor.appendChild(input);

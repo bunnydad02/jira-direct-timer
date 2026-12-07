@@ -49,14 +49,14 @@ function metadataOf(source) {
     if (!match) throw new Error('Userscript metadata block is missing.');
     const values = {};
     for (const line of match[1].split(/\r?\n/)) {
-        const entry = /^\/\/ @(\S+)\s+(.*?)\s*$/.exec(line);
-        if (entry) (values[entry[1]] ||= []).push(entry[2]);
+        const entry = /^\/\/ @(\S+)\s(.*)$/.exec(line);
+        if (entry) (values[entry[1]] ||= []).push(entry[2].trim());
     }
     return {values, body: source.slice(match.index + match[0].length)};
 }
 
 function stripComments(code) {
-    return code.replace(/^\s*\/\/.*$/gm, '');
+    return code.replace(/^[ \t]*\/\/.*$/gm, '');
 }
 
 function auditUserscript(source) {
@@ -74,7 +74,8 @@ function auditUserscript(source) {
     for (const [pattern, label] of FORBIDDEN_CODE) {
         if (pattern.test(code)) problems.push(`forbidden construct: ${label}`);
     }
-    for (const assignment of code.matchAll(/\.innerHTML\s*(\+?=)\s*([^;]*);/g)) {
+    // The value runs to the next semicolon or the end of the code, so a missing semicolon cannot hide an assignment.
+    for (const assignment of code.matchAll(/\.innerHTML\s*(\+?=)([^;]*)/g)) {
         if (assignment[1] !== '=' || !/^'[^'\\\n]*'$/.test(assignment[2].trim())) {
             problems.push(`innerHTML may only be assigned a single static string literal: ${assignment[0].slice(0, 80)}`);
         }
@@ -84,7 +85,7 @@ function auditUserscript(source) {
     if (fetchCalls.length !== 1 || requestFetch.length !== 1) {
         problems.push('fetch() may only be called once, inside request(path, ...)');
     }
-    for (const call of code.matchAll(/(?<!function |\.)\brequest\(\s*([^,)]*)/g)) {
+    for (const call of code.matchAll(/(?<!function |\.)\brequest\(([^,)]*)/g)) {
         if (!/^['`]\/[^/]/.test(call[1].trim())) problems.push(`request() must use a same-origin relative path: ${call[0]}`);
     }
     for (const url of code.matchAll(/\b(?:https?|wss?):\/\/[^\s'"`$)]*/g)) {
@@ -140,6 +141,13 @@ function auditWorkflows(files) {
             if (/\$\{\{[^}]*\bgithub\.(?:event\.|head_ref\b)/.test(line)) {
                 problems.push(`${where}: untrusted github.event/head_ref expression may allow script injection; pass it via env`);
             }
+            if (/^\s*(?:-\s+)?(?:run:\s*)?curl\s/.test(line)
+                && !(/\s--proto\s+'=https'/.test(line) && /\s--proto-redir\s+'=https'/.test(line))) {
+                problems.push(`${where}: curl downloads must restrict protocols with --proto '=https' --proto-redir '=https'`);
+            }
+            if (/\bnpx\s/.test(line) && !/^\s*#/.test(line)) {
+                problems.push(`${where}: npx may install packages on demand; use an npm script from the lockfile`);
+            }
         });
     }
     return problems;
@@ -162,7 +170,9 @@ function auditLockfile(text) {
 }
 
 function trackedTextFiles() {
-    const names = execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'}).split('\0').filter(Boolean);
+    // Resolving git via PATH is intentional: the audit runs on GitHub-hosted runners and developer
+    // machines whose PATH already supplies node and npm, with a fixed argument list and no shell.
+    const names = execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'}).split('\0').filter(Boolean); // NOSONAR
     return names.filter(name => name !== 'package-lock.json' && name !== '.github/security-audit.test.cjs').flatMap(name => {
         const buffer = fs.readFileSync(path.join(root, name));
         return buffer.includes(0) ? [] : [[name, buffer.toString('utf8')]];

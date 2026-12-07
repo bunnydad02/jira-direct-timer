@@ -183,7 +183,7 @@ blocks network connections, the loopback server rejects writes, and panel
 links are intercepted locally. Refresh discards all fixture data.
 `tests/scenarios.js` is shared by the interactive runner and Chromium tests.
 For automated browser validation, run `npm ci`, then
-`npx playwright install chromium`, then `npm test` (Node and browser tests).
+`npm run install:browsers`, then `npm test` (Node and browser tests).
 CI also runs these browser regressions and retains failure traces/screenshots.
 Do not add production test hooks or enable the userscript on localhost.
 Test-only changes do not require a userscript version bump.
@@ -208,7 +208,7 @@ must exist. Publishing rewrites these links to the release tag
 (`raw.githubusercontent.com/<owner>/<repo>/v<version>/...`), so each Release
 permanently shows that version's look.
 
-The current userscript metadata and in-panel version are `1.20.4`. On each
+The current userscript metadata and in-panel version are `1.21.1`. On each
 release, keep `@version` and `VERSION` synchronized and retain both GitHub
 update URLs. Tampermonkey updates only after a higher version is published to
 the public `main` branch; a local commit alone does not publish an update.

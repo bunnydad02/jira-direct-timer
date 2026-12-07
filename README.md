@@ -153,7 +153,7 @@ locally. No Jira account or Tampermonkey is needed. Stop the server with Ctrl+C.
 
 ```powershell
 npm ci
-npx playwright install chromium
+npm run install:browsers
 npm test
 ```
 

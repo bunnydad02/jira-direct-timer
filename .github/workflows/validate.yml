@@ -27,7 +27,7 @@ jobs:
       - run: node jira-workspace-timer.test.cjs
       - run: node --test .github/release.test.cjs .github/security-audit.test.cjs
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - run: npm run install:browsers -- --with-deps
       - run: npm run test:browser
       - run: npm run screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -67,12 +67,12 @@ jobs:
           bin="$RUNNER_TEMP/security-bin"
           mkdir -p "$bin"
           cd "$RUNNER_TEMP"
-          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --proto '=https' --proto-redir '=https' -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict -
           tar -xzf gitleaks.tar.gz -C "$bin" gitleaks
-          curl -fsSLo "$bin/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          curl --proto '=https' --proto-redir '=https' -fsSLo "$bin/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
           echo "${OSV_SCANNER_SHA256}  $bin/osv-scanner" | sha256sum --check --strict -
-          curl -fsSLo zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          curl --proto '=https' --proto-redir '=https' -fsSLo zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
           echo "${ZIZMOR_SHA256}  zizmor.tar.gz" | sha256sum --check --strict -
           tar -xzf zizmor.tar.gz -C "$bin" zizmor
           chmod +x "$bin/gitleaks" "$bin/osv-scanner" "$bin/zizmor"
