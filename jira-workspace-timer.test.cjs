@@ -1072,7 +1072,7 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     await typeSearch(stale, 'html');
     assert.ok(Date.now() - htmlSearchStarted < 2000, 'unmatched < in picker summaries must not cause quadratic tag stripping');
     const htmlRows = favResultRows(stale);
-    assert.equal(htmlRows[0].children[0].children[1].textContent, 'Fix login script', 'strip tags and stray angle brackets from picker HTML summaries');
+    assert.equal(htmlRows[0].children[0].children[1].textContent, 'Fix login', 'strip tags, including an unclosed trailing tag, from picker HTML summaries');
     assert.equal(htmlRows[1].children[0].children[1].textContent, '');
 
     const favoriteSwitch = setup(running(), 0, '30', false, 0, {favorites: [{issue: 'DEMO-103', title: 'Third'}]});

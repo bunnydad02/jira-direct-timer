@@ -1174,6 +1174,17 @@
         favoritesSection.dataset.closing = '';
         setTimeout(finish, 450);
     }
+    function pickerSummaryText(html) {
+        // Picker summaries are escaped HTML with highlight tags, so raw angle brackets only delimit markup.
+        let text = '';
+        let inTag = false;
+        for (const char of html) {
+            if (char === '<') inTag = true;
+            else if (char === '>') inTag = false;
+            else if (!inTag) text += char;
+        }
+        return text;
+    }
     function pickerIssues(body) {
         if (!body || !Array.isArray(body.sections)) throw new Error('Jira returned an unexpected search response.');
         const found = new Map();
@@ -1181,7 +1192,7 @@
             for (const item of Array.isArray(section?.issues) ? section.issues : []) {
                 if (!ISSUE_PATTERN.test(item?.key) || found.has(item.key)) continue;
                 const title = typeof item.summaryText === 'string' ? item.summaryText :
-                    typeof item.summary === 'string' ? item.summary.replace(/<[^<>]*>|[<>]/g, '') : '';
+                    typeof item.summary === 'string' ? pickerSummaryText(item.summary) : '';
                 found.set(item.key, {issue: item.key, title: title.trim().slice(0, 500)});
             }
         }
