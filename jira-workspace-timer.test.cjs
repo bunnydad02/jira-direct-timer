@@ -1060,14 +1060,14 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     await typeSearch(stale, 'invalid');
     assert.match(stale.nodes['[data-fav-results]'].children[0].textContent, /unexpected search response/);
     stale.onPicker(() => ({sections: [{issues: [
-        {key: 'HTML-1', summary: 'a < b <b>bold</b>'},
+        {key: 'HTML-1', summary: 'Fix <b>login</b> <script'},
         {key: 'HTML-2', summary: '<'.repeat(100000)}]}]}));
     const htmlSearchStarted = Date.now();
     await typeSearch(stale, 'html');
     assert.ok(Date.now() - htmlSearchStarted < 2000, 'unmatched < in picker summaries must not cause quadratic tag stripping');
     const htmlRows = favResultRows(stale);
-    assert.equal(htmlRows[0].children[0].children[1].textContent, 'a < b bold', 'strip only complete tags from picker HTML summaries');
-    assert.equal(htmlRows[1].children[0].children[1].textContent, '<'.repeat(500));
+    assert.equal(htmlRows[0].children[0].children[1].textContent, 'Fix login script', 'strip tags and stray angle brackets from picker HTML summaries');
+    assert.equal(htmlRows[1].children[0].children[1].textContent, '');
 
     const favoriteSwitch = setup(running(), 0, '30', false, 0, {favorites: [{issue: 'DEMO-103', title: 'Third'}]});
     favoriteSwitch.click('fav-open');

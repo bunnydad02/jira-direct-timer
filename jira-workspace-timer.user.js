@@ -1174,7 +1174,7 @@
             for (const item of Array.isArray(section?.issues) ? section.issues : []) {
                 if (!ISSUE_PATTERN.test(item?.key) || found.has(item.key)) continue;
                 const title = typeof item.summaryText === 'string' ? item.summaryText :
-                    typeof item.summary === 'string' ? item.summary.replace(/<[^<>]*>/g, '') : '';
+                    typeof item.summary === 'string' ? item.summary.replace(/<[^<>]*>/g, '').replace(/[<>]/g, '') : '';
                 found.set(item.key, {issue: item.key, title: title.trim().slice(0, 500)});
             }
         }
