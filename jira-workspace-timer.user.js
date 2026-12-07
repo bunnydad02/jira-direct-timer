@@ -19,6 +19,7 @@
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const SHARED_PREFERENCE_KEY = 'jira-direct-timer-sync-v1';
     const SYNC_OWNER_KEY = 'jira-direct-timer-sync-owner-v1';
+    const SYNC_REMINDER_KEY = 'jira-direct-timer-sync-reminder-v1';
     const SHARED_PREFERENCE_LIMIT = 255;
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
@@ -170,7 +171,7 @@
         }
     `;
     document.body.appendChild(styles);
-    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div><div data-sync-setup hidden><div data-sync-dialog role="dialog" aria-labelledby="jira-direct-timer-sync-title" aria-describedby="jira-direct-timer-sync-message"><strong data-sync-title id="jira-direct-timer-sync-title">Choose how to sync</strong><div data-sync-setup-message id="jira-direct-timer-sync-message"></div><div data-sync-actions><button data-sync-upload></button><button data-sync-download></button></div><button data-sync-later>Not now</button></div></div>';
+    panel.innerHTML = '<div data-favorites hidden><div data-fav-body><div data-fav-header><span data-fav-heading></span><button data-fav-add>+</button><button data-fav-close></button></div><div data-fav-search-wrap hidden><input data-fav-search type="text" autocomplete="off"><button data-fav-search-close></button><div data-fav-results hidden></div></div><div data-fav-limit hidden role="status"></div><div data-fav-list></div><div data-fav-error role="alert"></div></div></div><div data-header><strong>Jira timer</strong><button data-fav-open><span data-fav-label></span><b data-fav-count></b></button><span data-version-wrap><a data-version></a></span></div><a data-measuring hidden></a><a data-issue></a><a data-title></a><time data-clock>00:00:00</time><div data-worklog-total hidden role="status" aria-live="polite"></div><div data-status></div><div data-actions><button data-start>START</button><button data-stop>STOP</button></div><div data-save-row><button data-save></button></div><div data-error role="alert"></div><div data-sync-setup hidden><div data-sync-dialog role="dialog" aria-labelledby="jira-direct-timer-sync-title" aria-describedby="jira-direct-timer-sync-message"><strong data-sync-title id="jira-direct-timer-sync-title">Sync settings across devices</strong><div data-sync-setup-message id="jira-direct-timer-sync-message"></div><div data-sync-actions><button data-sync-upload></button><button data-sync-download></button></div><button data-sync-later>Not now</button></div></div>';
     const versionLink = panel.querySelector('[data-version]');
     versionLink.textContent = `v${VERSION}`;
     versionLink.setAttribute('href', 'https://github.com/bunnydad02/jira-direct-timer');
@@ -259,7 +260,7 @@
     syncUpload.textContent = 'Upload this device';
     syncUpload.setAttribute('aria-label', "Upload this device's favorites and AUTO settings to the current Jira account");
     syncDownload.textContent = 'Download from Jira';
-    syncDownload.setAttribute('aria-label', "Replace this device's favorites and AUTO settings with the current Jira account's settings");
+    syncDownload.setAttribute('aria-label', "Replace this device's favorites and AUTO settings with settings saved in the current Jira account");
     let favoritesOpen = false;
     let favoritesClosing = false;
     let favoritesSignature = '';
@@ -728,13 +729,18 @@
     function showSyncChoice(accountId) {
         const localOwner = localStorage.getItem(SYNC_OWNER_KEY);
         syncNeedsChoice = true;
-        syncChoiceDismissed = false;
         syncMessage = localOwner && localOwner !== accountId ?
-            'This browser is linked to a different Jira account. Choose Upload or Download below.' :
-            'Local preferences are not linked to this Jira account. Choose Upload or Download below.';
+            'This device is linked to a different Jira account. Sync settings from the account you want to keep.' :
+            'Sync favorites and AUTO settings through your Jira account. This does not sync the running timer or worklogs.';
+        if (!localOwner) {
+            const reminder = Number(localStorage.getItem(SYNC_REMINDER_KEY) || 0);
+            syncChoiceDismissed = Number.isFinite(reminder) && reminder > Date.now();
+        } else {
+            syncChoiceDismissed = false;
+        }
         notice = '';
         render();
-        syncUpload.focus();
+        if (!syncChoiceDismissed) syncUpload.focus();
     }
     async function verifySyncAccount(expectedAccountId, allowUnbound = false) {
         const accountId = syncIdentity(await currentUser(' Cross-device sync paused.'));
@@ -784,17 +790,18 @@
         readFavorites();
         readAutoSettings();
         const localSnapshot = syncSnapshot();
-        const localHasData = readFavorites().length > 0 || localStorage.getItem(AUTO_SETTINGS_KEY) !== null;
-        if ((localOwner && localOwner !== accountId) || (!localOwner && localHasData)) {
+        const localFavoriteCount = readFavorites().length;
+        const localHasData = localFavoriteCount > 0 || localStorage.getItem(AUTO_SETTINGS_KEY) !== null;
+        if ((localOwner && localOwner !== accountId) || (!localOwner && localFavoriteCount > 0)) {
             showSyncChoice(accountId);
             return;
         }
-        const allowUnbound = !localOwner && !localHasData;
+        const allowUnbound = !localOwner && localFavoriteCount === 0;
         const raw = await preferenceRequest('GET');
         if (!await verifySyncAccount(accountId, allowUnbound)) return;
         markSyncSnapshotChanges(localSnapshot);
         if (raw === null) {
-            if (syncDirty || localHasData) {
+            if (!allowUnbound && (syncDirty || localHasData)) {
                 if (!await verifySyncAccount(accountId, allowUnbound)) return;
                 const changeVersion = syncChangeVersion;
                 await preferenceRequest('PUT', sharedPreferenceValue());
@@ -1510,6 +1517,7 @@
     syncDownload.onclick = () => { void resolveSyncSetup('download'); };
     syncLater.onclick = () => {
         if (syncManualBusy) return;
+        localStorage.setItem(SYNC_REMINDER_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
         syncChoiceDismissed = true;
         render();
         (favoritesOpen ? favClose : favOpen).focus();
