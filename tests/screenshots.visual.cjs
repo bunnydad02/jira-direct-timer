@@ -148,6 +148,23 @@ const groups = [
             await p.click('fav-add');
         }}
     ]},
+    {title: 'Responsive viewports', states: [
+        {name: 'mobile-idle', title: 'iPhone 14 viewport: idle', viewport: {width: 390, height: 664}, run: async p => {
+            await p.reset();
+        }},
+        {name: 'mobile-favorites', title: 'iPhone 14 viewport: favorites', viewport: {width: 390, height: 664}, run: async p => {
+            await p.reset({favorites: [
+                {issue: 'OPS-12', title: 'Meetings and communication'},
+                {issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]});
+            await p.click('fav-open');
+        }},
+        {name: 'half-screen-favorites', title: 'Half Full HD desktop: favorites', viewport: {width: 960, height: 1080}, run: async p => {
+            await p.reset({favorites: [
+                {issue: 'OPS-12', title: 'Meetings and communication'},
+                {issue: 'DEMO-102', title: 'Test issue: checks and fixes'}]});
+            await p.click('fav-open');
+        }}
+    ]},
     {title: 'State protection', states: [
         {name: 'lock-busy', title: 'Lock held by another tab', run: async p => {
             await p.reset({lock: 'busy'});
@@ -171,6 +188,7 @@ test.beforeEach(async ({page}) => {
 
 for (const state of states) {
     test(state.name, async ({page}) => {
+        if (state.viewport) await page.setViewportSize(state.viewport);
         await page.evaluate(async ([source, ms]) => {
             await (0, eval)(`(${source})`)(window.playground, ms);
         }, [state.run.toString(), twoMinutes]);
@@ -201,7 +219,8 @@ for (const state of states) {
 }
 
 test.afterAll(() => {
-    const expected = new Set(states.map(state => `${state.name}.png`));
+    // Historical release notes still reference the removed synchronization states.
+    const expected = new Set([...states.map(state => `${state.name}.png`), 'sync-error.png', 'sync-setup.png']);
     fs.mkdirSync(OUTPUT, {recursive: true});
     for (const file of fs.readdirSync(OUTPUT)) {
         if (file.endsWith('.png') && !expected.has(file)) fs.rmSync(path.join(OUTPUT, file));
