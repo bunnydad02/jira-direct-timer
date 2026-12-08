@@ -51,6 +51,14 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 | Running favorite: stop instead of start (`favorites-running`) | ![Running favorite: stop instead of start](./favorites-running.png) |
 | Full list: search disabled (`favorites-limit`) | ![Full list: search disabled](./favorites-limit.png) |
 
+## Responsive viewports
+
+| State | Screenshot |
+| --- | --- |
+| iPhone 14 viewport: idle (`mobile-idle`) | ![iPhone 14 viewport: idle](./mobile-idle.png) |
+| iPhone 14 viewport: favorites (`mobile-favorites`) | ![iPhone 14 viewport: favorites](./mobile-favorites.png) |
+| Half Full HD desktop: favorites (`half-screen-favorites`) | ![Half Full HD desktop: favorites](./half-screen-favorites.png) |
+
 ## State protection
 
 | State | Screenshot |
