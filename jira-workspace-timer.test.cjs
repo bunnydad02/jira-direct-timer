@@ -7,7 +7,6 @@ const metadata = source.split('// ==/UserScript==')[0];
 const AUTO_SETTINGS_KEY = 'jira-direct-timer-auto-settings-v1';
 const AUTO_QUEUE_KEY = 'jira-direct-timer-auto-queue-v1';
 const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
-const SYNC_OWNER_KEY = 'jira-direct-timer-sync-owner-v1';
 const currentUser = {key: 'demo-user', name: 'demo', displayName: 'Demo User'};
 const ownLog = timeSpentSeconds => ({timeSpentSeconds, author: currentUser});
 for (const directive of ['updateURL', 'downloadURL']) {
@@ -20,11 +19,7 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
     let autoSettings = extra.autoSettings || null;
     let autoQueue = extra.autoQueue || [];
     let favorites = extra.favorites === undefined ? null : typeof extra.favorites === 'string' ? extra.favorites : JSON.stringify(extra.favorites);
-    let sharedPreference = extra.sharedPreference ?? null;
-    const localSyncData = !!(Array.isArray(extra.favorites) && extra.favorites.length);
     let testUser = extra.user || currentUser;
-    let syncOwner = extra.syncOwner === undefined ?
-        (localSyncData ? testUser.key || testUser.accountId || testUser.name || null : null) : extra.syncOwner;
     const pickerQueries = [];
     let onPicker = query => ({sections: [{id: 'cs', issues: [
         {key: 'OPS-140', summaryText: 'Access review', summary: 'Access <b>review</b>'},
@@ -66,7 +61,7 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
     class Clock extends Date { static now() { return now; } }
     let id = 0;
     let active = 0;
-    let preferenceCalls = 0;
+    const preferenceRequests = [];
     let onCreatedIssue = key => ({key});
     class MockXhr {
         constructor() { this.listeners = {}; this.responseType = ''; this.status = 0; this.responseText = ''; }
@@ -85,27 +80,7 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
     const mockFetch = async (path, options = {}) => {
         await Promise.resolve();
         const url = new URL(path, location.href);
-        if (url.pathname === '/rest/api/2/mypreferences' && url.searchParams.get('key') === 'jira-direct-timer-sync-v1') {
-            preferenceCalls++;
-            active++;
-            try {
-                if (extra.preferenceError) {
-                    return {ok: false, status: 403, headers: new Headers({'content-type': 'text/plain'}),
-                        text: async () => 'Preference access denied'};
-                }
-                if (options.method === 'PUT') {
-                    sharedPreference = JSON.parse(options.body);
-                    return {ok: true, status: 204, text: async () => ''};
-                }
-                return sharedPreference === null ?
-                    {ok: false, status: 404, text: async () => 'Preference not found'} :
-                    {ok: true, status: 200, text: async () =>
-                        extra.preferenceRaw ? sharedPreference : JSON.stringify(sharedPreference)};
-            } finally {
-                preferenceCalls--;
-                active--;
-            }
-        }
+        if (url.pathname === '/rest/api/2/mypreferences') preferenceRequests.push({method: options.method || 'GET', path: url.pathname});
         if ((/\/rest\/api\/(?:2|latest)\/issue\/?$/.test(url.pathname) ||
             /\/secure\/(?:QuickCreateIssue|Create(?:SubTask)?IssueDetails)(?:!init)?\.jspa$/.test(url.pathname)) && options.method === 'POST') {
             active++;
@@ -164,13 +139,11 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
             getItem: key => key === 'jira-direct-timer-v1' ? state ? JSON.stringify(state) : null :
                 key === AUTO_SETTINGS_KEY ? autoSettings ? JSON.stringify(autoSettings) : null :
                     key === AUTO_QUEUE_KEY ? autoQueue.length ? JSON.stringify(autoQueue) : null :
-                        key === SYNC_OWNER_KEY ? syncOwner :
                         key === FAVORITES_KEY ? favorites : null,
             setItem: (key, value) => {
                 if (key === 'jira-direct-timer-v1') state = JSON.parse(value);
                 else if (key === AUTO_SETTINGS_KEY) autoSettings = JSON.parse(value);
                 else if (key === AUTO_QUEUE_KEY) autoQueue = JSON.parse(value);
-                else if (key === SYNC_OWNER_KEY) syncOwner = value;
                 else if (key === FAVORITES_KEY) favorites = value;
                 else throw new Error(`Unexpected storage key: ${key}`);
             },
@@ -178,7 +151,6 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
                 if (key === 'jira-direct-timer-v1') state = null;
                 else if (key === AUTO_SETTINGS_KEY) autoSettings = null;
                 else if (key === AUTO_QUEUE_KEY) autoQueue = [];
-                else if (key === SYNC_OWNER_KEY) syncOwner = null;
                 else throw new Error(`Unexpected storage key: ${key}`);
             }
         },
@@ -191,18 +163,10 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
     return {nodes, panel, posts, styles: context.document.body.children[0].textContent,
         state: () => state, confirmations: () => confirmations, click: name => nodes[`[data-${name}]`].onclick(),
         settings: () => autoSettings, autoQueue: () => autoQueue,
-        sharedPreference: () => sharedPreference,
-        syncOwner: () => syncOwner,
-        switchUser: user => { testUser = user; },
-        syncIdle: async () => {
-            await new Promise(resolve => setImmediate(resolve));
-            while (preferenceCalls || active) await new Promise(resolve => setImmediate(resolve));
-            await new Promise(resolve => setImmediate(resolve));
-        },
+        preferenceRequests: () => preferenceRequests,
         favorites: () => favorites === null ? null : JSON.parse(favorites), pickerQueries,
         onPicker: callback => { onPicker = callback; },
         externalFavorites: value => { favorites = value === null ? null : JSON.stringify(value); render(); },
-        externalAutoSettings: value => { autoSettings = value; render(); },
         configureAuto: (enabled, value = 10) => {
             nodes['[data-auto-open]'].onclick();
             nodes['[data-auto-enabled]'].checked = enabled;
@@ -1093,7 +1057,6 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.equal(failedStart.state().issue, 'DEMO-102');
 
     const favoriteMinutes = setup(running(), 0, '30', false, 0, {favorites: [{issue: 'DEMO-103', title: 'Third'}]});
-    await favoriteMinutes.syncIdle();
     favoriteMinutes.click('fav-open');
     assert.equal(favRow(favoriteMinutes, 'DEMO-101'), undefined);
     const minuteControls = () => favRow(favoriteMinutes, 'DEMO-103').children[1].children;
@@ -1165,163 +1128,15 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     assert.equal(full.nodes['[data-fav-search]'].disabled, true, 'block the search field when the limit is reached');
     assert.match(full.nodes['[data-fav-limit]'].textContent, /10 favorites/);
     assert.match(full.nodes['[data-fav-add]'].attributes.title, /10 favorites/);
-    const emptyDevice = setup(null, 0, '30', false, 0, {
-        favorites: [],
-        sharedPreference: '{"favorites":["DEMO-102"],"auto":[false,30]}',
-        preferenceRaw: true,
-        syncOwner: null
+    const localOnly = setup(null, 0, '30', false, 0, {
+        favorites: [{issue: 'OPS-12', title: 'Local favorite'}],
+        autoSettings: {enabled: false, minutes: 25}
     });
-    await emptyDevice.syncIdle();
-    assert.deepEqual(emptyDevice.favorites(), [{issue: 'DEMO-102', title: 'Other issue full title'}],
-        'an empty device downloads Jira favorites without showing the collision dialog');
-    assert.deepEqual(emptyDevice.settings(), {enabled: false, minutes: 30});
-    assert.equal(emptyDevice.nodes['[data-sync-setup]'].hidden, true);
-    const firstDevice = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'DEMO-102', title: 'Private local title', customTitle: 'Device-local name'}],
-        autoSettings: {enabled: true, minutes: 15}, syncOwner: null
-    });
-    await firstDevice.syncIdle();
-    assert.equal(firstDevice.sharedPreference(), null, 'do not upload unowned local preferences without confirmation');
-    firstDevice.click('fav-open');
-    firstDevice.click('sync-primary');
-    await firstDevice.syncIdle();
-    assert.equal(firstDevice.sharedPreference(), '{"favorites":["DEMO-102"],"auto":[true,15]}',
-        'sync only issue keys and AUTO settings to the current Jira user preference');
-    assert.equal(firstDevice.syncOwner(), 'demo-user');
-    const secondDevice = setup(null, 0, '30', false, 0, {
-        sharedPreference: firstDevice.sharedPreference(), preferenceRaw: true, syncOwner: null
-    });
-    await secondDevice.syncIdle();
-    assert.deepEqual(secondDevice.favorites(), [{issue: 'DEMO-102', title: 'Other issue full title'}]);
-    assert.deepEqual(secondDevice.settings(), {enabled: true, minutes: 15});
-    assert.equal(secondDevice.state(), null, 'active timer data must remain device-local');
-    assert.equal(secondDevice.posts.length, 0, 'sync must never create a Jira worklog');
-    const switchedAccount = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Account A favorite'}],
-        syncOwner: 'account-a',
-        user: {key: 'account-b', name: 'user-b', displayName: 'Other User'}
-    });
-    await switchedAccount.syncIdle();
-    assert.equal(switchedAccount.sharedPreference(), null, 'do not upload a previous account’s favorites');
-    assert.equal(switchedAccount.favorites()[0].issue, 'OPS-12');
-    assert.equal(switchedAccount.nodes['[data-favorites]'].hidden, true,
-        'keep the Favorites panel collapsed until opened');
-    switchedAccount.click('fav-open');
-    assert.equal(switchedAccount.nodes['[data-sync-setup]'].hidden, false);
-    assert.equal(switchedAccount.nodes['[data-error]'].textContent, '');
-    assert.equal(switchedAccount.nodes['[data-fav-error]'].textContent, '',
-        'the explicit account choice is shown as status, not as a sync failure');
-    const accountDownload = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Account A favorite'}],
-        syncOwner: 'account-a',
-        user: {key: 'account-b', name: 'user-b', displayName: 'Other User'},
-        sharedPreference: '{"favorites":["DEMO-102"],"auto":[false,30]}',
-        preferenceRaw: true
-    });
-    await accountDownload.syncIdle();
-    assert.equal(accountDownload.nodes['[data-error]'].textContent, '',
-        'replace synchronization should complete without an error');
-    assert.equal(accountDownload.favorites()[0].issue, 'OPS-12',
-        'do not replace local data before the account owner chooses to download');
-    accountDownload.click('fav-open');
-    assert.equal(accountDownload.nodes['[data-sync-setup]'].hidden, false);
-    accountDownload.nodes['[data-sync-replace-input]'].checked = true;
-    assert.equal(accountDownload.nodes['[data-sync-replace-input]'].checked, true);
-    accountDownload.click('sync-primary');
-    await accountDownload.syncIdle();
-    assert.equal(accountDownload.favorites()[0].issue, 'DEMO-102');
-    assert.deepEqual(accountDownload.settings(), {enabled: false, minutes: 30});
-    assert.equal(accountDownload.syncOwner(), 'account-b');
-    let releaseStartupTitle;
-    let startupTitleStarted;
-    const startupTitlePending = new Promise(resolve => { startupTitleStarted = resolve; });
-    const startupRace = setup(null, 0, '30', false, 0, {
-        autoSettings: {enabled: true, minutes: 10},
-        sharedPreference: {favorites: ['DEMO-102'], auto: [true, 15]},
-        syncOwner: 'demo-user',
-        onTitle: () => {
-            startupTitleStarted();
-            return new Promise(resolve => { releaseStartupTitle = resolve; });
-        }
-    });
-    await startupTitlePending;
-    startupRace.externalFavorites([{issue: 'OPS-12', title: 'Changed in another tab'}]);
-    startupRace.externalAutoSettings({enabled: false, minutes: 20});
-    releaseStartupTitle();
-    await startupRace.syncIdle();
-    assert.equal(startupRace.favorites()[0].issue, 'OPS-12',
-        'do not replace favorites changed in another tab while the Jira preference is loading');
-    assert.deepEqual(startupRace.settings(), {enabled: false, minutes: 20});
-    assert.equal(startupRace.sharedPreference(), '{"favorites":["OPS-12"],"auto":[false,20]}',
-        'preserve concurrent local changes when reconciling the remote preference');
-    let releaseManualTitle;
-    let manualTitleStarted;
-    const manualTitlePending = new Promise(resolve => { manualTitleStarted = resolve; });
-    const manualRace = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Account A favorite'}],
-        autoSettings: {enabled: true, minutes: 10},
-        syncOwner: 'account-a',
-        user: {key: 'account-b', name: 'user-b', displayName: 'Other User'},
-        sharedPreference: {favorites: ['DEMO-102'], auto: [false, 30]},
-        onTitle: () => {
-            manualTitleStarted();
-            return new Promise(resolve => { releaseManualTitle = resolve; });
-        }
-    });
-    await manualRace.syncIdle();
-    manualRace.click('fav-open');
-    manualRace.nodes['[data-sync-replace-input]'].checked = true;
-    manualRace.click('sync-primary');
-    await manualTitlePending;
-    manualRace.externalFavorites([{issue: 'OPS-99', title: 'Concurrent local change'}]);
-    manualRace.externalAutoSettings({enabled: false, minutes: 20});
-    releaseManualTitle();
-    await manualRace.syncIdle();
-    assert.equal(manualRace.favorites()[0].issue, 'OPS-99',
-        'abort the download rather than overwrite changes from another tab');
-    assert.deepEqual(manualRace.settings(), {enabled: false, minutes: 20});
-    assert.equal(manualRace.syncOwner(), 'account-a');
-    assert.match(manualRace.nodes['[data-error]'].textContent, /Nothing was replaced/);
-    const activeAccountSwitch = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Account A favorite'}]
-    });
-    await activeAccountSwitch.syncIdle();
-    const accountAPreference = activeAccountSwitch.sharedPreference();
-    activeAccountSwitch.switchUser({key: 'account-b', name: 'user-b', displayName: 'Other User'});
-    activeAccountSwitch.click('fav-open');
-    favRow(activeAccountSwitch, 'OPS-12').children[3].onclick();
-    favRow(activeAccountSwitch, 'OPS-12').children[4].children[1].onclick();
-    await activeAccountSwitch.syncIdle();
-    assert.equal(activeAccountSwitch.sharedPreference(), accountAPreference,
-        'do not write automatic updates after the Jira account changes in an open page');
-    assert.equal(activeAccountSwitch.syncOwner(), 'demo-user');
-    assert.equal(activeAccountSwitch.favorites().length, 0);
-    assert.equal(activeAccountSwitch.nodes['[data-sync-setup]'].hidden, false);
-    const damagedPreference = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Local favorite'}], sharedPreference: '{broken'
-    });
-    await damagedPreference.syncIdle();
-    assert.equal(damagedPreference.sharedPreference(), '{broken', 'do not overwrite malformed remote data');
-    assert.equal(damagedPreference.favorites()[0].issue, 'OPS-12', 'keep the local favorite when remote data is malformed');
-    assert.match(damagedPreference.nodes['[data-error]'].textContent, /was not overwritten/);
-    const unavailablePreference = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: 'OPS-12', title: 'Local favorite'}], preferenceError: true
-    });
-    await unavailablePreference.syncIdle();
-    assert.equal(unavailablePreference.sharedPreference(), null, 'do not create a remote preference after a failed read');
-    assert.equal(unavailablePreference.favorites()[0].issue, 'OPS-12');
-    assert.match(unavailablePreference.nodes['[data-error]'].textContent, /data remains local/);
-    const oversizedPreference = setup(null, 0, '30', false, 0, {
-        favorites: [{issue: `${'A'.repeat(245)}-1`, title: 'Long key'}]
-    });
-    await oversizedPreference.syncIdle();
-    assert.equal(oversizedPreference.sharedPreference(), null, 'never write a preference over Jira’s safe size limit');
-    assert.equal(oversizedPreference.favorites().length, 1, 'keep local favorites when the remote size limit is exceeded');
-    assert.match(oversizedPreference.nodes['[data-error]'].textContent, /255 characters/);
-    const oversizedRemote = setup(null, 0, '30', false, 0, {sharedPreference: 'x'.repeat(256)});
-    await oversizedRemote.syncIdle();
-    assert.equal(oversizedRemote.sharedPreference(), 'x'.repeat(256), 'do not overwrite oversized remote data');
-    assert.match(oversizedRemote.nodes['[data-error]'].textContent, /exceeds 255 characters/);
-    console.log('PASS: favorites chip, search/add/remove, stale and failed searches, start/stop/switch, collapse, minutes, cross-tab sync, corruption and limit');
+    localOnly.configureAuto(true, 15);
+    assert.deepEqual(localOnly.favorites(), [{issue: 'OPS-12', title: 'Local favorite'}]);
+    assert.deepEqual(localOnly.settings(), {enabled: true, minutes: 15});
+    assert.equal(localOnly.nodes['[data-sync-setup]'], undefined, 'the remote sync dialog is removed');
+    assert.deepEqual(localOnly.preferenceRequests(), [], 'favorites and AUTO changes never call Jira preferences');
+    console.log('PASS: favorites chip, search/add/remove, stale and failed searches, start/stop/switch, collapse, minutes, cross-tab updates, corruption and limit');
     console.log('PASS: Enter/manual minutes, uninterrupted timer, second boundaries, slow API, failures, legacy recovery, deduplication, switching, cancellation, minimum duration, titles, immediate idle and save/discard toasts, write target, worklog ownership, paged recovery and same-origin issue creation');
 })().catch(e => { console.error(e); process.exitCode = 1; });
