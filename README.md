@@ -84,24 +84,11 @@ State is stored in Jira-origin `localStorage` and shared between tabs in the
 same browser profile. Do not clear site data or switch Jira users while timing
 or saving is unfinished.
 
-Favorites and AUTO settings also sync through the signed-in Jira account's
-personal preferences. Use the same Jira account and open or refresh Jira on
-another device to load them. If this browser already has local favorites or
-AUTO settings that have not been linked to the signed-in Jira account and the
-server contains favorites, a floating dialog offers “Synchronizovat oblíbené”.
-The default adds the server favorites to this device. Check “Nahradit
-aktuálně uložené oblíbené” to replace the local favorites with the server
-favorites. An empty device downloads server favorites automatically. The same
-safe prompt appears if you switch Jira accounts while a tab remains open.
-Only favorite issue keys and AUTO enabled/minutes are shared; custom favorite
-names and emoji, the active timer and pending work logs remain local to each
-browser. Favorite titles are loaded from Jira when needed. The compact Jira
-preference is limited to 255 characters; if it grows too large or Jira refuses
-access, the timer reports the error and keeps the local data. Invalid remote
-data is never overwritten. Changes are last-write-wins, so refresh other
-devices after editing and avoid simultaneous edits. Reload Jira to retry after
-a sync access/network error. No separate database, account or API token is
-needed.
+Favorites and AUTO settings are stored only in Jira-origin `localStorage` and
+shared between tabs in the same browser profile. They are no longer read from
+or written to Jira personal preferences. Existing remote preference values
+are ignored and left untouched. To use these settings on another device, add
+them there separately. No separate database, account or API token is needed.
 
 Work logs are saved directly to Jira without changing the remaining estimate.
 The minimum is one minute; longer intervals are rounded down to whole minutes.

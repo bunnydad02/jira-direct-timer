@@ -117,28 +117,10 @@ for compatibility with installed copies and saved timer state.
   remain valid and the original title is never replaced by the custom title
   (max 10, unique valid keys). Storage events re-render other tabs. A
   malformed list is reported (chip shows `!`) and never overwritten.
-- `jira-direct-timer-sync-v1` is a Jira personal preference read/written via
-  same-origin `/rest/api/2/mypreferences`. Its compact payload contains only
-  favorite issue keys and AUTO enabled/minutes, and must stay within 255
-  characters. Custom favorite names, the active timer and worklog queues are
-  not synchronized. `jira-direct-timer-sync-owner-v1` binds local sync data to
-  the signed-in Jira user using a stable key/accountId/name. A valid remote
-  preference hydrates an empty device (zero local favorites) by default.
-  Existing unbound favorites or a different account binding must never be
-  automatically uploaded or replaced. If the server contains favorites, show
-  one floating synchronization prompt with “Synchronizovat oblíbené” and an
-  optional “Nahradit aktuálně uložené oblíbené” checkbox. The default adds
-  server favorites to this device; replace removes local favorites not present
-  on the server. There is no defer action.
-  Recheck the signed-in identity before automatic preference writes, and pause
-  for an explicit choice if the account changes while a tab remains open.
-  Upload must validate any existing remote value before replacing it. Read,
-  access and validation errors preserve local data and never overwrite invalid
-  remote data. Local changes arriving during an async download must not be
-  overwritten. Later changes are last-write-wins; Jira preferences do not
-  provide a cross-device lock. If the payload is too large or a request fails,
-  show the error and keep local behavior available; reload Jira to retry after
-  an access/network error.
+- Favorites and AUTO settings are stored only in Jira-origin `localStorage`
+  and shared between tabs in the same browser profile. They are not read from
+  or written to Jira personal preferences. Existing remote preference values
+  are left untouched and ignored.
 - The base record contains `id`, `issue`, `started`, `ended`, and `phase`.
   Preserve compatibility with optional legacy fields including `title`,
   `nextIssue`, `manualNext`, `manual`, `worklogId`, `recordedSeconds`,
