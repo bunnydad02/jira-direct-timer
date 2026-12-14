@@ -175,6 +175,16 @@ const groups = [
     ]}
 ];
 const states = groups.flatMap(group => group.states);
+const viewports = [
+    {suffix: '', title: 'Desktop', size: {width: 800, height: 900}},
+    {suffix: '-iphone-14', title: 'iPhone 14', size: {width: 390, height: 664}},
+    {suffix: '-half-full-hd', title: 'Half Full HD', size: {width: 960, height: 1080}}
+];
+const screenshotsFor = state => state.viewport ?
+    [{name: state.name, title: state.title, viewport: state.viewport}] :
+    viewports.map(viewport => ({
+        name: `${state.name}${viewport.suffix}`, title: `${state.title} - ${viewport.title}`, viewport: viewport.size
+    }));
 
 test.beforeEach(async ({page}) => {
     await page.clock.setFixedTime(FIXED_TIME);
@@ -187,40 +197,43 @@ test.beforeEach(async ({page}) => {
 });
 
 for (const state of states) {
-    test(state.name, async ({page}) => {
-        if (state.viewport) await page.setViewportSize(state.viewport);
-        await page.evaluate(async ([source, ms]) => {
-            await (0, eval)(`(${source})`)(window.playground, ms);
-        }, [state.run.toString(), twoMinutes]);
-        // Playwright's screenshot `style` option is blocked by the playground CSP; inline <style> is allowed.
-        await page.evaluate(css => {
-            const style = document.createElement('style');
-            style.textContent = css;
-            document.head.appendChild(style);
-        }, HIDE_PAGE);
-        const box = await page.evaluate(() => {
-            const nodes = [document.querySelector('#jira-direct-timer'), ...document.querySelectorAll('#jira-direct-timer [data-toast]')];
-            const rects = nodes.map(node => node.getBoundingClientRect());
-            return {
-                left: Math.min(...rects.map(r => r.left)), top: Math.min(...rects.map(r => r.top)),
-                right: Math.max(...rects.map(r => r.right)), bottom: Math.max(...rects.map(r => r.bottom))
+    for (const screenshot of screenshotsFor(state)) {
+        test(screenshot.name, async ({page}) => {
+            await page.setViewportSize(screenshot.viewport);
+            await page.evaluate(async ([source, ms]) => {
+                await (0, eval)(`(${source})`)(window.playground, ms);
+            }, [state.run.toString(), twoMinutes]);
+            // Playwright's screenshot `style` option is blocked by the playground CSP; inline <style> is allowed.
+            await page.evaluate(css => {
+                const style = document.createElement('style');
+                style.textContent = css;
+                document.head.appendChild(style);
+            }, HIDE_PAGE);
+            const box = await page.evaluate(() => {
+                const nodes = [document.querySelector('#jira-direct-timer'), ...document.querySelectorAll('#jira-direct-timer [data-toast]')];
+                const rects = nodes.map(node => node.getBoundingClientRect());
+                return {
+                    left: Math.min(...rects.map(r => r.left)), top: Math.min(...rects.map(r => r.top)),
+                    right: Math.max(...rects.map(r => r.right)), bottom: Math.max(...rects.map(r => r.bottom))
+                };
+            });
+            const viewport = page.viewportSize();
+            const x = Math.max(0, Math.floor(box.left) - 16);
+            const y = Math.max(0, Math.floor(box.top) - 16);
+            const clip = {
+                x, y,
+                width: Math.min(viewport.width, Math.ceil(box.right) + 16) - x,
+                height: Math.min(viewport.height, Math.ceil(box.bottom) + 16) - y
             };
+            await expect(page).toHaveScreenshot(`${screenshot.name}.png`, {clip});
         });
-        const viewport = page.viewportSize();
-        const x = Math.max(0, Math.floor(box.left) - 16);
-        const y = Math.max(0, Math.floor(box.top) - 16);
-        const clip = {
-            x, y,
-            width: Math.min(viewport.width, Math.ceil(box.right) + 16) - x,
-            height: Math.min(viewport.height, Math.ceil(box.bottom) + 16) - y
-        };
-        await expect(page).toHaveScreenshot(`${state.name}.png`, {clip});
-    });
+    }
 }
 
 test.afterAll(() => {
     // Historical release notes still reference the removed synchronization states.
-    const expected = new Set([...states.map(state => `${state.name}.png`), 'sync-error.png', 'sync-setup.png']);
+    const expected = new Set([...states.flatMap(state => screenshotsFor(state).map(screenshot => `${screenshot.name}.png`)),
+        'sync-error.png', 'sync-setup.png']);
     fs.mkdirSync(OUTPUT, {recursive: true});
     for (const file of fs.readdirSync(OUTPUT)) {
         if (file.endsWith('.png') && !expected.has(file)) fs.rmSync(path.join(OUTPUT, file));
@@ -236,7 +249,11 @@ test.afterAll(() => {
     ];
     for (const group of groups) {
         lines.push(`## ${group.title}`, '', '| State | Screenshot |', '| --- | --- |');
-        for (const state of group.states) lines.push(`| ${state.title} (\`${state.name}\`) | ![${state.title}](./${state.name}.png) |`);
+        for (const state of group.states) {
+            for (const screenshot of screenshotsFor(state)) {
+                lines.push(`| ${screenshot.title} (\`${screenshot.name}\`) | ![${screenshot.title}](./${screenshot.name}.png) |`);
+            }
+        }
         lines.push('');
     }
     fs.writeFileSync(path.join(OUTPUT, 'README.md'), lines.join('\n'));

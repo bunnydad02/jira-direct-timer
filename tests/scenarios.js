@@ -686,7 +686,10 @@
             await p.reset({favorites: Array.from({length: 10}, (_, index) => ({issue: `OPS-${index + 1}`, title: 'Long issue title'}))});
             await p.click('fav-open');
             const list = p.node('fav-list');
-            if (list.scrollHeight <= list.clientHeight) throw new Error('Long favorites list must scroll');
+            if (list.clientHeight > window.innerHeight * 0.45 + 1) throw new Error('Favorites list exceeds its viewport height limit');
+            list.scrollTop = list.scrollHeight;
+            const lastRow = list.querySelector('[data-fav-row]:last-child').getBoundingClientRect();
+            if (lastRow.bottom > list.getBoundingClientRect().bottom + 1) throw new Error('Last favorite must be reachable');
             const start = p.node('fav-start').getBoundingClientRect();
             const minutes = p.node('fav-minutes-input').getBoundingClientRect();
             if (start.width < 34 || start.height < 26 || minutes.width < 35 || minutes.height < 26) throw new Error('Favorite actions must remain usable');

@@ -9,47 +9,99 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 
 | State | Screenshot |
 | --- | --- |
-| Idle (red) (`idle`) | ![Idle (red)](./idle.png) |
-| Tracking the open issue (green) (`running`) | ![Tracking the open issue (green)](./running.png) |
-| Tracking another issue (blue) (`running-other-issue`) | ![Tracking another issue (blue)](./running-other-issue.png) |
-| No open issue (`no-open-issue`) | ![No open issue](./no-open-issue.png) |
-| STOP: saved work log and toast (`saved-toast`) | ![STOP: saved work log and toast](./saved-toast.png) |
-| CANCEL: discarded timer and toast (`discarded-toast`) | ![CANCEL: discarded timer and toast](./discarded-toast.png) |
-| Save failure: manual retry (`save-failed`) | ![Save failure: manual retry](./save-failed.png) |
-| Lost response: verify marker (`save-uncertain`) | ![Lost response: verify marker](./save-uncertain.png) |
+| Idle (red) - Desktop (`idle`) | ![Idle (red) - Desktop](./idle.png) |
+| Idle (red) - iPhone 14 (`idle-iphone-14`) | ![Idle (red) - iPhone 14](./idle-iphone-14.png) |
+| Idle (red) - Half Full HD (`idle-half-full-hd`) | ![Idle (red) - Half Full HD](./idle-half-full-hd.png) |
+| Tracking the open issue (green) - Desktop (`running`) | ![Tracking the open issue (green) - Desktop](./running.png) |
+| Tracking the open issue (green) - iPhone 14 (`running-iphone-14`) | ![Tracking the open issue (green) - iPhone 14](./running-iphone-14.png) |
+| Tracking the open issue (green) - Half Full HD (`running-half-full-hd`) | ![Tracking the open issue (green) - Half Full HD](./running-half-full-hd.png) |
+| Tracking another issue (blue) - Desktop (`running-other-issue`) | ![Tracking another issue (blue) - Desktop](./running-other-issue.png) |
+| Tracking another issue (blue) - iPhone 14 (`running-other-issue-iphone-14`) | ![Tracking another issue (blue) - iPhone 14](./running-other-issue-iphone-14.png) |
+| Tracking another issue (blue) - Half Full HD (`running-other-issue-half-full-hd`) | ![Tracking another issue (blue) - Half Full HD](./running-other-issue-half-full-hd.png) |
+| No open issue - Desktop (`no-open-issue`) | ![No open issue - Desktop](./no-open-issue.png) |
+| No open issue - iPhone 14 (`no-open-issue-iphone-14`) | ![No open issue - iPhone 14](./no-open-issue-iphone-14.png) |
+| No open issue - Half Full HD (`no-open-issue-half-full-hd`) | ![No open issue - Half Full HD](./no-open-issue-half-full-hd.png) |
+| STOP: saved work log and toast - Desktop (`saved-toast`) | ![STOP: saved work log and toast - Desktop](./saved-toast.png) |
+| STOP: saved work log and toast - iPhone 14 (`saved-toast-iphone-14`) | ![STOP: saved work log and toast - iPhone 14](./saved-toast-iphone-14.png) |
+| STOP: saved work log and toast - Half Full HD (`saved-toast-half-full-hd`) | ![STOP: saved work log and toast - Half Full HD](./saved-toast-half-full-hd.png) |
+| CANCEL: discarded timer and toast - Desktop (`discarded-toast`) | ![CANCEL: discarded timer and toast - Desktop](./discarded-toast.png) |
+| CANCEL: discarded timer and toast - iPhone 14 (`discarded-toast-iphone-14`) | ![CANCEL: discarded timer and toast - iPhone 14](./discarded-toast-iphone-14.png) |
+| CANCEL: discarded timer and toast - Half Full HD (`discarded-toast-half-full-hd`) | ![CANCEL: discarded timer and toast - Half Full HD](./discarded-toast-half-full-hd.png) |
+| Save failure: manual retry - Desktop (`save-failed`) | ![Save failure: manual retry - Desktop](./save-failed.png) |
+| Save failure: manual retry - iPhone 14 (`save-failed-iphone-14`) | ![Save failure: manual retry - iPhone 14](./save-failed-iphone-14.png) |
+| Save failure: manual retry - Half Full HD (`save-failed-half-full-hd`) | ![Save failure: manual retry - Half Full HD](./save-failed-half-full-hd.png) |
+| Lost response: verify marker - Desktop (`save-uncertain`) | ![Lost response: verify marker - Desktop](./save-uncertain.png) |
+| Lost response: verify marker - iPhone 14 (`save-uncertain-iphone-14`) | ![Lost response: verify marker - iPhone 14](./save-uncertain-iphone-14.png) |
+| Lost response: verify marker - Half Full HD (`save-uncertain-half-full-hd`) | ![Lost response: verify marker - Half Full HD](./save-uncertain-half-full-hd.png) |
 
 ## Work log totals
 
 | State | Screenshot |
 | --- | --- |
-| Personal total including subtasks (`totals-with-subtasks`) | ![Personal total including subtasks](./totals-with-subtasks.png) |
-| Failed to load totals (`totals-error`) | ![Failed to load totals](./totals-error.png) |
-| Loading totals before Jira responds (`totals-loading`) | ![Loading totals before Jira responds](./totals-loading.png) |
+| Personal total including subtasks - Desktop (`totals-with-subtasks`) | ![Personal total including subtasks - Desktop](./totals-with-subtasks.png) |
+| Personal total including subtasks - iPhone 14 (`totals-with-subtasks-iphone-14`) | ![Personal total including subtasks - iPhone 14](./totals-with-subtasks-iphone-14.png) |
+| Personal total including subtasks - Half Full HD (`totals-with-subtasks-half-full-hd`) | ![Personal total including subtasks - Half Full HD](./totals-with-subtasks-half-full-hd.png) |
+| Failed to load totals - Desktop (`totals-error`) | ![Failed to load totals - Desktop](./totals-error.png) |
+| Failed to load totals - iPhone 14 (`totals-error-iphone-14`) | ![Failed to load totals - iPhone 14](./totals-error-iphone-14.png) |
+| Failed to load totals - Half Full HD (`totals-error-half-full-hd`) | ![Failed to load totals - Half Full HD](./totals-error-half-full-hd.png) |
+| Loading totals before Jira responds - Desktop (`totals-loading`) | ![Loading totals before Jira responds - Desktop](./totals-loading.png) |
+| Loading totals before Jira responds - iPhone 14 (`totals-loading-iphone-14`) | ![Loading totals before Jira responds - iPhone 14](./totals-loading-iphone-14.png) |
+| Loading totals before Jira responds - Half Full HD (`totals-loading-half-full-hd`) | ![Loading totals before Jira responds - Half Full HD](./totals-loading-half-full-hd.png) |
 
 ## ADD MINUTES and AUTO
 
 | State | Screenshot |
 | --- | --- |
-| ADD MINUTES: manual entry of 15 minutes (`manual-saved`) | ![ADD MINUTES: manual entry of 15 minutes](./manual-saved.png) |
-| ADD MINUTES: invalid value (`manual-invalid`) | ![ADD MINUTES: invalid value](./manual-invalid.png) |
-| ADD MINUTES: zero minutes logs nothing (`manual-zero`) | ![ADD MINUTES: zero minutes logs nothing](./manual-zero.png) |
-| AUTO enabled: panel indicator (`auto-enabled`) | ![AUTO enabled: panel indicator](./auto-enabled.png) |
-| AUTO: corrupted settings indicator (`auto-settings-error`) | ![AUTO: corrupted settings indicator](./auto-settings-error.png) |
-| AUTO: automatic work logging settings (`auto-settings`) | ![AUTO: automatic work logging settings](./auto-settings.png) |
-| AUTO: work log on Sub-task Bug creation (`auto-worklog`) | ![AUTO: work log on Sub-task Bug creation](./auto-worklog.png) |
+| ADD MINUTES: manual entry of 15 minutes - Desktop (`manual-saved`) | ![ADD MINUTES: manual entry of 15 minutes - Desktop](./manual-saved.png) |
+| ADD MINUTES: manual entry of 15 minutes - iPhone 14 (`manual-saved-iphone-14`) | ![ADD MINUTES: manual entry of 15 minutes - iPhone 14](./manual-saved-iphone-14.png) |
+| ADD MINUTES: manual entry of 15 minutes - Half Full HD (`manual-saved-half-full-hd`) | ![ADD MINUTES: manual entry of 15 minutes - Half Full HD](./manual-saved-half-full-hd.png) |
+| ADD MINUTES: invalid value - Desktop (`manual-invalid`) | ![ADD MINUTES: invalid value - Desktop](./manual-invalid.png) |
+| ADD MINUTES: invalid value - iPhone 14 (`manual-invalid-iphone-14`) | ![ADD MINUTES: invalid value - iPhone 14](./manual-invalid-iphone-14.png) |
+| ADD MINUTES: invalid value - Half Full HD (`manual-invalid-half-full-hd`) | ![ADD MINUTES: invalid value - Half Full HD](./manual-invalid-half-full-hd.png) |
+| ADD MINUTES: zero minutes logs nothing - Desktop (`manual-zero`) | ![ADD MINUTES: zero minutes logs nothing - Desktop](./manual-zero.png) |
+| ADD MINUTES: zero minutes logs nothing - iPhone 14 (`manual-zero-iphone-14`) | ![ADD MINUTES: zero minutes logs nothing - iPhone 14](./manual-zero-iphone-14.png) |
+| ADD MINUTES: zero minutes logs nothing - Half Full HD (`manual-zero-half-full-hd`) | ![ADD MINUTES: zero minutes logs nothing - Half Full HD](./manual-zero-half-full-hd.png) |
+| AUTO enabled: panel indicator - Desktop (`auto-enabled`) | ![AUTO enabled: panel indicator - Desktop](./auto-enabled.png) |
+| AUTO enabled: panel indicator - iPhone 14 (`auto-enabled-iphone-14`) | ![AUTO enabled: panel indicator - iPhone 14](./auto-enabled-iphone-14.png) |
+| AUTO enabled: panel indicator - Half Full HD (`auto-enabled-half-full-hd`) | ![AUTO enabled: panel indicator - Half Full HD](./auto-enabled-half-full-hd.png) |
+| AUTO: corrupted settings indicator - Desktop (`auto-settings-error`) | ![AUTO: corrupted settings indicator - Desktop](./auto-settings-error.png) |
+| AUTO: corrupted settings indicator - iPhone 14 (`auto-settings-error-iphone-14`) | ![AUTO: corrupted settings indicator - iPhone 14](./auto-settings-error-iphone-14.png) |
+| AUTO: corrupted settings indicator - Half Full HD (`auto-settings-error-half-full-hd`) | ![AUTO: corrupted settings indicator - Half Full HD](./auto-settings-error-half-full-hd.png) |
+| AUTO: automatic work logging settings - Desktop (`auto-settings`) | ![AUTO: automatic work logging settings - Desktop](./auto-settings.png) |
+| AUTO: automatic work logging settings - iPhone 14 (`auto-settings-iphone-14`) | ![AUTO: automatic work logging settings - iPhone 14](./auto-settings-iphone-14.png) |
+| AUTO: automatic work logging settings - Half Full HD (`auto-settings-half-full-hd`) | ![AUTO: automatic work logging settings - Half Full HD](./auto-settings-half-full-hd.png) |
+| AUTO: work log on Sub-task Bug creation - Desktop (`auto-worklog`) | ![AUTO: work log on Sub-task Bug creation - Desktop](./auto-worklog.png) |
+| AUTO: work log on Sub-task Bug creation - iPhone 14 (`auto-worklog-iphone-14`) | ![AUTO: work log on Sub-task Bug creation - iPhone 14](./auto-worklog-iphone-14.png) |
+| AUTO: work log on Sub-task Bug creation - Half Full HD (`auto-worklog-half-full-hd`) | ![AUTO: work log on Sub-task Bug creation - Half Full HD](./auto-worklog-half-full-hd.png) |
 
 ## Favorites
 
 | State | Screenshot |
 | --- | --- |
-| Favorites chip with count (`favorites-chip`) | ![Favorites chip with count](./favorites-chip.png) |
-| Favorites open with two-column cards (`favorites-open`) | ![Favorites open with two-column cards](./favorites-open.png) |
-| Favorite issue menu (`favorites-menu`) | ![Favorite issue menu](./favorites-menu.png) |
-| Edit custom name and emoji (`favorites-rename`) | ![Edit custom name and emoji](./favorites-rename.png) |
-| Search: new-tab link and + adds (`favorites-search`) | ![Search: new-tab link and + adds](./favorites-search.png) |
-| +min on a favorite issue (`favorites-minutes`) | ![+min on a favorite issue](./favorites-minutes.png) |
-| Running favorite: stop instead of start (`favorites-running`) | ![Running favorite: stop instead of start](./favorites-running.png) |
-| Full list: search disabled (`favorites-limit`) | ![Full list: search disabled](./favorites-limit.png) |
+| Favorites chip with count - Desktop (`favorites-chip`) | ![Favorites chip with count - Desktop](./favorites-chip.png) |
+| Favorites chip with count - iPhone 14 (`favorites-chip-iphone-14`) | ![Favorites chip with count - iPhone 14](./favorites-chip-iphone-14.png) |
+| Favorites chip with count - Half Full HD (`favorites-chip-half-full-hd`) | ![Favorites chip with count - Half Full HD](./favorites-chip-half-full-hd.png) |
+| Favorites open with two-column cards - Desktop (`favorites-open`) | ![Favorites open with two-column cards - Desktop](./favorites-open.png) |
+| Favorites open with two-column cards - iPhone 14 (`favorites-open-iphone-14`) | ![Favorites open with two-column cards - iPhone 14](./favorites-open-iphone-14.png) |
+| Favorites open with two-column cards - Half Full HD (`favorites-open-half-full-hd`) | ![Favorites open with two-column cards - Half Full HD](./favorites-open-half-full-hd.png) |
+| Favorite issue menu - Desktop (`favorites-menu`) | ![Favorite issue menu - Desktop](./favorites-menu.png) |
+| Favorite issue menu - iPhone 14 (`favorites-menu-iphone-14`) | ![Favorite issue menu - iPhone 14](./favorites-menu-iphone-14.png) |
+| Favorite issue menu - Half Full HD (`favorites-menu-half-full-hd`) | ![Favorite issue menu - Half Full HD](./favorites-menu-half-full-hd.png) |
+| Edit custom name and emoji - Desktop (`favorites-rename`) | ![Edit custom name and emoji - Desktop](./favorites-rename.png) |
+| Edit custom name and emoji - iPhone 14 (`favorites-rename-iphone-14`) | ![Edit custom name and emoji - iPhone 14](./favorites-rename-iphone-14.png) |
+| Edit custom name and emoji - Half Full HD (`favorites-rename-half-full-hd`) | ![Edit custom name and emoji - Half Full HD](./favorites-rename-half-full-hd.png) |
+| Search: new-tab link and + adds - Desktop (`favorites-search`) | ![Search: new-tab link and + adds - Desktop](./favorites-search.png) |
+| Search: new-tab link and + adds - iPhone 14 (`favorites-search-iphone-14`) | ![Search: new-tab link and + adds - iPhone 14](./favorites-search-iphone-14.png) |
+| Search: new-tab link and + adds - Half Full HD (`favorites-search-half-full-hd`) | ![Search: new-tab link and + adds - Half Full HD](./favorites-search-half-full-hd.png) |
+| +min on a favorite issue - Desktop (`favorites-minutes`) | ![+min on a favorite issue - Desktop](./favorites-minutes.png) |
+| +min on a favorite issue - iPhone 14 (`favorites-minutes-iphone-14`) | ![+min on a favorite issue - iPhone 14](./favorites-minutes-iphone-14.png) |
+| +min on a favorite issue - Half Full HD (`favorites-minutes-half-full-hd`) | ![+min on a favorite issue - Half Full HD](./favorites-minutes-half-full-hd.png) |
+| Running favorite: stop instead of start - Desktop (`favorites-running`) | ![Running favorite: stop instead of start - Desktop](./favorites-running.png) |
+| Running favorite: stop instead of start - iPhone 14 (`favorites-running-iphone-14`) | ![Running favorite: stop instead of start - iPhone 14](./favorites-running-iphone-14.png) |
+| Running favorite: stop instead of start - Half Full HD (`favorites-running-half-full-hd`) | ![Running favorite: stop instead of start - Half Full HD](./favorites-running-half-full-hd.png) |
+| Full list: search disabled - Desktop (`favorites-limit`) | ![Full list: search disabled - Desktop](./favorites-limit.png) |
+| Full list: search disabled - iPhone 14 (`favorites-limit-iphone-14`) | ![Full list: search disabled - iPhone 14](./favorites-limit-iphone-14.png) |
+| Full list: search disabled - Half Full HD (`favorites-limit-half-full-hd`) | ![Full list: search disabled - Half Full HD](./favorites-limit-half-full-hd.png) |
 
 ## Responsive viewports
 
@@ -63,5 +115,9 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 
 | State | Screenshot |
 | --- | --- |
-| Lock held by another tab (`lock-busy`) | ![Lock held by another tab](./lock-busy.png) |
-| Corrupted saved state (`corrupted-state`) | ![Corrupted saved state](./corrupted-state.png) |
+| Lock held by another tab - Desktop (`lock-busy`) | ![Lock held by another tab - Desktop](./lock-busy.png) |
+| Lock held by another tab - iPhone 14 (`lock-busy-iphone-14`) | ![Lock held by another tab - iPhone 14](./lock-busy-iphone-14.png) |
+| Lock held by another tab - Half Full HD (`lock-busy-half-full-hd`) | ![Lock held by another tab - Half Full HD](./lock-busy-half-full-hd.png) |
+| Corrupted saved state - Desktop (`corrupted-state`) | ![Corrupted saved state - Desktop](./corrupted-state.png) |
+| Corrupted saved state - iPhone 14 (`corrupted-state-iphone-14`) | ![Corrupted saved state - iPhone 14](./corrupted-state-iphone-14.png) |
+| Corrupted saved state - Half Full HD (`corrupted-state-half-full-hd`) | ![Corrupted saved state - Half Full HD](./corrupted-state-half-full-hd.png) |
