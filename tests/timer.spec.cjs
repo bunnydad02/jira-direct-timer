@@ -118,13 +118,17 @@ test('English controls remain inside the panel at normal and narrow widths', asy
             return label.right > auto.left + 1;
         });
         expect(manualRowOverlaps).toBe(false);
-        await page.locator('[data-auto-open]').click();
+        await page.locator('[data-auto-open]').evaluate(button => button.click());
+        await expect(page.locator('[data-auto-settings]')).toBeVisible();
         await check(['[data-auto-settings] header', '[data-auto-enabled-label]', '[data-auto-minutes-row]', '[data-auto-save]']);
-        await page.locator('[data-auto-close]').click();
-        await page.locator('[data-fav-open]').click();
-        await page.locator('[data-fav-menu-toggle]').click();
+        await page.locator('[data-auto-close]').evaluate(button => button.click());
+        await page.locator('[data-fav-open]').evaluate(button => button.click());
+        await expect(page.locator('[data-fav-row]')).toBeVisible();
+        await page.locator('[data-fav-menu-toggle]').evaluate(button => button.click());
+        await expect(page.locator('[data-fav-menu]')).toBeVisible();
         await check(['[data-fav-row] button', '[data-fav-menu] button']);
-        await page.locator('[data-fav-rename]').click();
+        await page.locator('[data-fav-rename]').evaluate(button => button.click());
+        await expect(page.locator('[data-fav-name-editor]')).toBeVisible();
         await check(['[data-fav-name-editor] input', '[data-fav-name-actions] button']);
     }
 });

@@ -151,12 +151,17 @@ and require port 4173 to be free. Scenarios are shared with the playground and
 cover layout, text, links, version, clock, switching, work logs, rounding,
 manual entries, toasts, reload, slow API, double clicks, totals, errors,
 marker recovery, legacy queues, locks, storage events and inert rendering of
-untrusted Jira/storage text. Responsive tests also exercise controls, recovery,
-favorites and validation at an iPhone 14 viewport with touch emulation
-and at 960 x 1080 (half of a Full HD desktop). Both use Chromium and local
-mocks, not actual Edge, iOS WebKit or a live Jira page. Left and right snapped
-windows have the same viewport dimensions. Tampermonkey, not the timer, checks
-for updates.
+untrusted Jira/storage text. All ordinary Chromium scenarios run in three
+profiles: the default desktop viewport, an iPhone 14 viewport with touch
+emulation, and 960 x 1080 (half of a Full HD desktop). Tests explicitly
+checking viewport changes still set their own dimensions. Responsive control
+checks run in all three profiles, using taps on mobile. The screenshot suite
+renders every ordinary state at all three sizes; dedicated responsive
+screenshots retain their specific sizes. Node tests run once because they do
+not use a viewport.
+All browser tests use Chromium and local mocks, not actual Edge, iOS WebKit or
+a live Jira page. Left and right snapped windows have the same viewport
+dimensions. Tampermonkey, not the timer, checks for updates.
 
 CI runs Node and browser checks for pull requests and changes to `main`, and
 attaches a screenshot and Playwright trace on browser failures. Parallel
