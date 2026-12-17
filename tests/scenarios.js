@@ -412,10 +412,7 @@
             equal(color(p), 'rgb(255, 242, 242)');
         }},
         {title: 'Expired Jira session (HTTP 401 page): readable error, no POST, save after sign-in', async run(p) {
-            await p.reset();
-            await p.click('start');
-            p.sessionExpired(true);
-            await p.click('stop');
+            await p.stopWithExpiredSession(125000);
             includes(p.node('error').textContent, 'Jira HTTP 401: Your Jira session has expired');
             equal(/<html|<title|contextPath/.test(p.node('error').textContent), false, 'raw error page markup must not be shown');
             equal(p.state().phase, 'stopped');

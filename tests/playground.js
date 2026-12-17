@@ -219,6 +219,13 @@
         projectFailure(value) { model.projectError = value; },
         pickerHttpError(body) { model.pickerHttpError = body; },
         sessionExpired(value) { model.sessionExpired = value; },
+        async stopWithExpiredSession(duration) {
+            await reset();
+            await this.click('start');
+            this.advance(duration);
+            this.sessionExpired(true);
+            await this.click('stop');
+        },
         async reload() { mount(); await idle(); },
         async createIssue(subtask = false) {
             await timerWindow.fetch(subtask ? '/secure/QuickCreateIssue.jspa' : '/rest/api/2/issue',

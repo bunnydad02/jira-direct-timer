@@ -50,13 +50,7 @@ const groups = [
             p.failure('after');
             await p.click('stop');
         }},
-        {name: 'session-expired', title: 'Expired Jira session (HTTP 401) after sleep', run: async (p, ms) => {
-            await p.reset();
-            await p.click('start');
-            p.advance(ms);
-            p.sessionExpired(true);
-            await p.click('stop');
-        }}
+        {name: 'session-expired', title: 'Expired Jira session (HTTP 401) after sleep', run: (p, ms) => p.stopWithExpiredSession(ms)}
     ]},
     {title: 'Work log totals', states: [
         {name: 'totals-with-subtasks', title: 'Personal total including subtasks', run: async p => {
