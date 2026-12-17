@@ -142,6 +142,9 @@ for compatibility with installed copies and saved timer state.
 - Keep pending-write errors visible. Routine saving should not flash transient
   recovery controls; render a pre-action snapshot while a local action is busy
   and render persisted state immediately on completion or error.
+- `request()` never shows raw HTML error pages: HTTP 401 reports an expired
+  Jira session (e.g. after sleep) with reload/sign-in guidance, other HTML
+  errors show only the page `<title>`, JSON errors show Jira's messages.
 - Read-only worklog totals page through the issue endpoint, surface errors,
   and invalidate cached totals after a confirmed save.
 - Do not clear site data, switch Jira users, or create diagnostic worklogs
@@ -192,7 +195,7 @@ must exist. Publishing rewrites these links to the release tag
 (`raw.githubusercontent.com/<owner>/<repo>/v<version>/...`), so each Release
 permanently shows that version's look.
 
-The current userscript metadata and in-panel version are `1.21.2`. On each
+The current userscript metadata and in-panel version are `1.21.3`. On each
 release, keep `@version` and `VERSION` synchronized and retain both GitHub
 update URLs. Tampermonkey updates only after a higher version is published to
 the public `main` branch; a local commit alone does not publish an update.

@@ -33,6 +33,9 @@ PR diffs show visual changes; file history and release tags preserve earlier ver
 | Lost response: verify marker - Desktop (`save-uncertain`) | ![Lost response: verify marker - Desktop](./save-uncertain.png) |
 | Lost response: verify marker - iPhone 14 (`save-uncertain-iphone-14`) | ![Lost response: verify marker - iPhone 14](./save-uncertain-iphone-14.png) |
 | Lost response: verify marker - Half Full HD (`save-uncertain-half-full-hd`) | ![Lost response: verify marker - Half Full HD](./save-uncertain-half-full-hd.png) |
+| Expired Jira session (HTTP 401) after sleep - Desktop (`session-expired`) | ![Expired Jira session (HTTP 401) after sleep - Desktop](./session-expired.png) |
+| Expired Jira session (HTTP 401) after sleep - iPhone 14 (`session-expired-iphone-14`) | ![Expired Jira session (HTTP 401) after sleep - iPhone 14](./session-expired-iphone-14.png) |
+| Expired Jira session (HTTP 401) after sleep - Half Full HD (`session-expired-half-full-hd`) | ![Expired Jira session (HTTP 401) after sleep - Half Full HD](./session-expired-half-full-hd.png) |
 
 ## Work log totals
 

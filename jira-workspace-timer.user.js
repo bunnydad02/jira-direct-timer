@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jira Local Workspace - Worklog timer
 // @namespace    alza.jira-direct-timer
-// @version      1.21.2
+// @version      1.21.3
 // @updateURL    https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @downloadURL  https://raw.githubusercontent.com/bunnydad02/jira-direct-timer/main/jira-workspace-timer.user.js
 // @description  Persistent stopwatch that saves directly to Jira and hides the legacy Clockify panel.
@@ -19,7 +19,7 @@
     const FAVORITES_KEY = 'jira-direct-timer-favorites-v1';
     const FAVORITES_LIMIT = 10;
     const ISSUE_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
-    const VERSION = '1.21.2';
+    const VERSION = '1.21.3';
     const panel = document.createElement('section');
     panel.id = 'jira-direct-timer';
     const styles = document.createElement('style');
@@ -616,10 +616,16 @@
         const response = await window.fetch(path, {...options, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}});
         if (!response.ok) {
             const text = await response.text();
-            let details = text.slice(0, 500);
-            if (response.headers.get('content-type')?.includes('application/json')) {
+            const type = response.headers.get('content-type') || '';
+            let details = text.slice(0, 500).trim();
+            if (response.status === 401) {
+                details = 'Your Jira session has expired or you were signed out (for example after sleep). Reload Jira, sign in and try again.';
+            } else if (type.includes('application/json')) {
                 const body = JSON.parse(text);
                 details = [...(body.errorMessages || []), ...Object.values(body.errors || {})].join(' ') || details;
+            } else if (type.includes('html') || /^\s*</.test(text)) {
+                // Never show raw error page markup; its title is enough to identify the failure.
+                details = /<title[^>]*>([^<]*)<\/title>/i.exec(text)?.[1].replace(/\s+/g, ' ').trim() || 'Jira returned an error page.';
             }
             throw new Error(`Jira HTTP ${response.status}: ${details}`);
         }

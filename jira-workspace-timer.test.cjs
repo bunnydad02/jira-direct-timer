@@ -114,6 +114,7 @@ function setup(initial, failureAt = 0, input = '30', existing = false, latency =
         }
         await Promise.resolve();
         const override = await onFetch(path, options);
+        if (override instanceof Response) return override;
         if (override !== undefined) return {ok: true, json: async () => override};
         now += latency;
         if (options.method === 'POST') {
@@ -503,6 +504,20 @@ const running = () => ({id: 'old', issue: 'DEMO-102', started: 199875000, ended:
     await new Promise(resolve => setImmediate(resolve));
     assert.match(failedTotal.nodes['[data-worklog-total]'].textContent, /Jira offline/,
         'show worklog fetch failures instead of hiding them');
+    const errorPage = '<html>\n<head>\n  <title>Unauthorized (401)</title>\n<script>var contextPath = \'\';</script></head><body>Login</body></html>';
+    for (const [status, type, body, expected] of [
+        [401, 'text/html;charset=UTF-8', errorPage, /^Jira HTTP 401: Your Jira session has expired[^<]*sign in and try again\.$/],
+        [401, 'application/json', '{"errorMessages":["Login required"]}', /^Jira HTTP 401: Your Jira session has expired/],
+        [503, 'text/html', errorPage.replace('Unauthorized (401)', 'Service\n  Unavailable'), /^Jira HTTP 503: Service Unavailable$/],
+        [502, '', '<html><body>Bad gateway</body></html>', /^Jira HTTP 502: Jira returned an error page\.$/],
+        [500, 'text/plain', ' Internal failure ', /^Jira HTTP 500: Internal failure$/]
+    ]) {
+        const httpError = setup(null);
+        httpError.onFetch(() => new Response(body, {status, headers: type ? {'content-type': type} : {}}));
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.match(httpError.nodes['[data-worklog-total]'].textContent.replace(/^[^:]*: (?=Jira HTTP)/, ''), expected,
+            `HTTP ${status} ${type || 'untyped'} errors must be readable, not raw markup`);
+    }
     for (const [initial, action] of [
         [running(), 'stop'], [running(), 'start'], [running(), 'manual'],
         [null, 'manual'], [{...running(), ended: 200000000, phase: 'stopped'}, 'manual']
