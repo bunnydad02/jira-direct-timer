@@ -92,6 +92,10 @@
             inspect();
             try {
                 await sleep(current.latency);
+                if (current.sessionExpired && !createIssue) {
+                    return {ok: false, status: 401, headers: new Headers({'content-type': 'text/html;charset=UTF-8'}),
+                        text: async () => '<html>\n<head>\n    <title>Unauthorized (401)</title>\n<script>var contextPath = \'\';</script>\n</head><body>Log in</body></html>'};
+                }
                 if (myself) {
                     if (current.identityError) throw new Error('Simulated user identity error');
                     return {ok: true, json: async () => clone(current.user)};
@@ -181,7 +185,7 @@
             autoQueueRaw: options.autoQueue ? JSON.stringify(options.autoQueue) : null,
             favoritesRaw: typeof options.favorites === 'string' ? options.favorites : options.favorites ? JSON.stringify(options.favorites) : null,
             titles: {...titles, ...options.titles}, projects: {...projects, ...options.projects},
-            pickerError: options.pickerError || false, pickerHttpError: null,
+            pickerError: options.pickerError || false, pickerHttpError: null, sessionExpired: false,
             projectError: options.projectError || false,
             logs: clone(options.logs || []).map(log => ({author: clone(user), ...log})), requests: [], posts: [], offset: 0, active: 0,
             latency: options.latency ?? 30, failure: 'none', lock: options.lock || 'available',
@@ -214,6 +218,14 @@
         failure(value) { model.failure = value; $('#failure').value = value; },
         projectFailure(value) { model.projectError = value; },
         pickerHttpError(body) { model.pickerHttpError = body; },
+        sessionExpired(value) { model.sessionExpired = value; },
+        async stopWithExpiredSession(duration) {
+            await reset();
+            await this.click('start');
+            this.advance(duration);
+            this.sessionExpired(true);
+            await this.click('stop');
+        },
         async reload() { mount(); await idle(); },
         async createIssue(subtask = false) {
             await timerWindow.fetch(subtask ? '/secure/QuickCreateIssue.jspa' : '/rest/api/2/issue',
